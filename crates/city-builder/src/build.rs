@@ -4,7 +4,7 @@ use crate::heights::{self, Known, Supplied};
 use crate::input::{Input, Way};
 use crate::scene::Scene;
 use shade_core::geo::{Point, line_length, point_along};
-use shade_core::pack::{CityPack, Edge, Side, Track, WayKind};
+use shade_core::pack::{Backdrop, CityPack, Edge, Side, Track, WayKind};
 use std::collections::{BTreeMap, HashMap};
 
 const SAMPLE_EVERY_M: f64 = 5.0;
@@ -33,6 +33,12 @@ pub fn build(input: Input, supplied: &Supplied) -> Built {
     for h in &found {
         *height_sources.entry(h.known).or_default() += 1;
     }
+    let backdrop = Backdrop {
+        buildings: input.buildings.iter().map(|b| b.shape.clone()).collect(),
+        trees: (input.trees.iter())
+            .map(|t| (t.at, t.crown_radius as f32))
+            .collect(),
+    };
     let scene = Scene::new(input.buildings, &found, input.trees);
 
     let usable: Vec<&Way> = input
@@ -70,6 +76,7 @@ pub fn build(input: Input, supplied: &Supplied) -> Built {
             projection: input.projection,
             node_count: ids.len() as u32,
             edges,
+            backdrop,
         },
         scene,
         height_sources,

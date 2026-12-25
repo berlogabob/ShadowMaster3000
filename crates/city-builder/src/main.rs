@@ -61,9 +61,10 @@ enum Command {
 
 #[derive(Args)]
 struct Taste {
-    /// How many shaded metres one sunny metre is worth (1 = ignore the sun).
-    #[arg(long, default_value_t = 3.0)]
-    sun_factor: f64,
+    /// The app's slider: 0 = shortest, 0.5 = normal, 1 = as little sun as
+    /// possible at any length.
+    #[arg(long, default_value_t = 0.5)]
+    balance: f64,
 }
 
 #[derive(Args)]
@@ -164,7 +165,7 @@ fn main() -> Result<()> {
                 sun.elevation, sun.azimuth
             );
             let short = router.route(from, to, at, &Preferences::shortest())?;
-            let shady = router.route(from, to, at, &Preferences::shady(taste.sun_factor))?;
+            let shady = router.route(from, to, at, &Preferences::balance(taste.balance))?;
             print_route("shortest", &short);
             print_route("shady   ", &shady);
             for s in &shady.steps {
@@ -203,7 +204,7 @@ fn main() -> Result<()> {
             let pack = load(&pack)?;
             let router = Router::new(&pack);
             let pairs = check::random_pairs(&pack, pairs);
-            let prefs = Preferences::shady(taste.sun_factor);
+            let prefs = Preferences::balance(taste.balance);
             for t in at {
                 let begin = Instant::now();
                 let c = check::compare(&router, &pairs, t, &prefs);

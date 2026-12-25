@@ -47,6 +47,7 @@ fn pack(node_count: u32, edges: Vec<Edge>) -> CityPack {
         projection: Projection::new(ORIGIN),
         node_count,
         edges,
+        backdrop: Backdrop::default(),
     }
 }
 

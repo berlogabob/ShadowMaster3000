@@ -3,6 +3,7 @@
 //! "how do I walk from A to B with less sun?".
 
 pub mod geo;
+pub mod navigate;
 pub mod pack;
 pub mod route;
 pub mod shade;

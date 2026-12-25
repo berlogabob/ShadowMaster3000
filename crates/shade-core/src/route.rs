@@ -34,6 +34,43 @@ impl Preferences {
         Self::shady(1.01)
     }
 
+    /// The app's slider: 0 is the shortest walk, 0.5 a normal shady one, 1 as
+    /// little sun as possible, however long the walk gets.
+    pub fn balance(position: f64) -> Self {
+        let t = position.clamp(0.0, 1.0);
+        if t == 0.0 {
+            return Self::shortest();
+        }
+        // Real streets react most to factors from 1 to about 20, so most of
+        // the slider covers those.
+        const NORMAL: f64 = 3.0;
+        // Measured in Lisbon: more than 50 saves no further sun, it only
+        // sends people round a block to avoid a metre or two.
+        const MAX: f64 = 50.0;
+        let factor = if t <= 0.5 {
+            1.0 + (NORMAL - 1.0) * 2.0 * t
+        } else {
+            NORMAL * (MAX / NORMAL).powf((2.0 * t - 1.0).powi(2))
+        };
+        let usual = Self::shady(factor.max(1.01));
+        Self {
+            // Towards the maximum any shade counts as shade. Otherwise people
+            // would be sent far around a park to walk between houses.
+            tree_transmission: usual.tree_transmission * (2.0 - 2.0 * t).min(1.0),
+            ..usual
+        }
+    }
+
+    /// Costs per metre must stay positive, or the search breaks.
+    fn check(&self) -> Result<(), RouteError> {
+        let at_least = |v: f64, min: f64| v >= min && v.is_finite();
+        let ok = at_least(self.sun_factor, 1.0)
+            && at_least(self.steps_factor, 1.0)
+            && at_least(self.long_sun_extra, 0.0)
+            && (0.0..=1.0).contains(&self.tree_transmission);
+        ok.then_some(()).ok_or(RouteError::BadPreferences)
+    }
+
     pub fn shady(sun_factor: f64) -> Self {
         Self {
             sun_factor,
@@ -89,6 +126,8 @@ pub struct Step {
 
 #[derive(Clone, Debug, Default)]
 pub struct Route {
+    /// What the search minimised: metres, with sun and crossings added.
+    pub cost: f64,
     pub length: f64,
     pub seconds: f64,
     pub sun_m: f64,
@@ -99,6 +138,24 @@ pub struct Route {
     pub guessed_m: f64,
     pub steps: Vec<Step>,
     pub stretches: Vec<Stretch>,
+    legs: Vec<Leg>,
+}
+
+/// One edge of a route, kept so the rest of it can be priced again later.
+#[derive(Clone, Copy, Debug)]
+struct Leg {
+    lane: Lane,
+    /// Metres from node `a` of the edge, low to high.
+    span: (f64, f64),
+}
+
+/// Where on a route a walker is.
+#[derive(Clone, Copy, Debug)]
+pub struct OnRoute {
+    /// Metres between the walker and the route.
+    pub off: f64,
+    /// Metres of the route already walked.
+    pub walked: f64,
 }
 
 const SNAP_LIMIT_M: f64 = 150.0;
@@ -194,6 +251,8 @@ impl Trip<'_> {
 struct Place {
     edge: u32,
     at: f64,
+    /// Pavement the walker is on, if known.
+    track: Option<u8>,
 }
 
 impl<'a> Router<'a> {
@@ -220,39 +279,155 @@ impl<'a> Router<'a> {
         depart_unix: f64,
         prefs: &Preferences,
     ) -> Result<Route, RouteError> {
-        // Costs per metre must stay positive, or the search breaks.
-        let ok = prefs.sun_factor >= 1.0
-            && prefs.sun_factor.is_finite()
-            && prefs.steps_factor >= 1.0
-            && prefs.steps_factor.is_finite()
-            && prefs.long_sun_extra >= 0.0
-            && prefs.long_sun_extra.is_finite()
-            && (0.0..=1.0).contains(&prefs.tree_transmission);
-        if !ok {
-            return Err(RouteError::BadPreferences);
-        }
         let start = self.snap(from)?;
-        let goal = self.snap(to)?;
-        let trip = Trip {
+        self.route_from(start, to, depart_unix, prefs)
+    }
+
+    /// The best way from a spot on an earlier route to the destination.
+    pub fn route_onwards(
+        &self,
+        route: &Route,
+        walked: f64,
+        to: LatLon,
+        now_unix: f64,
+        prefs: &Preferences,
+    ) -> Result<Route, RouteError> {
+        let (n, at) = Self::leg_at(route, walked).ok_or(RouteError::NoPath)?;
+        let lane = route.legs[n].lane;
+        let start = Place {
+            edge: lane.dir.edge,
+            at,
+            track: Some(lane.track),
+        };
+        self.route_from(start, to, now_unix, prefs)
+    }
+
+    /// The rest of a route as it will be when walked from now on.
+    pub fn remaining(
+        &self,
+        route: &Route,
+        walked: f64,
+        now_unix: f64,
+        prefs: &Preferences,
+    ) -> Result<Route, RouteError> {
+        prefs.check()?;
+        let (n, at) = Self::leg_at(route, walked).ok_or(RouteError::NoPath)?;
+        let mut legs = route.legs[n..].to_vec();
+        if legs[0].lane.dir.reverse {
+            legs[0].span.1 = at;
+        } else {
+            legs[0].span.0 = at;
+        }
+        Ok(self.describe(&legs, &self.trip(now_unix, prefs)))
+    }
+
+    /// Finds the walker on the route. Only places from `walked` minus a little
+    /// up to `ahead` metres further count, so a route that passes the same
+    /// corner twice does not confuse it.
+    pub fn locate(&self, route: &Route, at: LatLon, walked: f64, ahead: f64) -> Option<OnRoute> {
+        const BACK_M: f64 = 20.0;
+        let p = self.pack.projection.to_local(at);
+        let mut best: Option<OnRoute> = None;
+        let mut done = 0.0;
+        for s in &route.stretches {
+            let from = done;
+            done += s.length;
+            if done < walked - BACK_M || from > walked + ahead {
+                continue;
+            }
+            let (off, along) = project_onto(&[s.from, s.to], p);
+            if best.is_none_or(|b| off < b.off) {
+                best = Some(OnRoute {
+                    off,
+                    walked: from + along.min(s.length),
+                });
+            }
+        }
+        best
+    }
+
+    pub fn distance(&self, a: LatLon, b: LatLon) -> f64 {
+        let local = |p| self.pack.projection.to_local(p);
+        local(a).distance(local(b))
+    }
+
+    /// Leg number and place on its edge after `walked` metres.
+    fn leg_at(route: &Route, walked: f64) -> Option<(usize, f64)> {
+        let mut left = walked.max(0.0);
+        for (n, leg) in route.legs.iter().enumerate() {
+            let (lo, hi) = leg.span;
+            if left <= hi - lo || n + 1 == route.legs.len() {
+                let left = left.min(hi - lo);
+                let at = if leg.lane.dir.reverse {
+                    hi - left
+                } else {
+                    lo + left
+                };
+                return Some((n, at));
+            }
+            left -= hi - lo;
+        }
+        None
+    }
+
+    fn trip<'p>(&self, depart_unix: f64, prefs: &'p Preferences) -> Trip<'p> {
+        let here = self.pack.projection.origin;
+        Trip {
             prefs,
             suns: (0..SUN_TABLE_MINUTES)
-                .map(|m| Sun::at(depart_unix + m as f64 * 60.0, from))
+                .map(|m| Sun::at(depart_unix + m as f64 * 60.0, here))
                 .collect(),
-        };
+        }
+    }
+
+    fn route_from(
+        &self,
+        start: Place,
+        to: LatLon,
+        depart_unix: f64,
+        prefs: &Preferences,
+    ) -> Result<Route, RouteError> {
+        prefs.check()?;
+        let goal = self.snap(to)?;
+        let trip = self.trip(depart_unix, prefs);
         let lanes = self.search(start, goal, &trip)?;
-        Ok(self.describe(&lanes, start, goal, &trip))
+        let legs: Vec<Leg> = lanes
+            .iter()
+            .enumerate()
+            .map(|(n, &lane)| {
+                let enter = (n == 0).then_some(start.at);
+                let leave = (n + 1 == lanes.len()).then_some(goal.at);
+                let span = self
+                    .span(lane.dir, enter, leave)
+                    .expect("the search only uses possible spans");
+                Leg { lane, span }
+            })
+            .collect();
+        Ok(self.describe(&legs, &trip))
+    }
+
+    pub fn distance_to_street(&self, p: LatLon) -> Result<f64, RouteError> {
+        self.nearest(p).map(|n| n.0)
     }
 
     fn snap(&self, p: LatLon) -> Result<Place, RouteError> {
+        self.nearest(p).map(|n| n.1)
+    }
+
+    fn nearest(&self, p: LatLon) -> Result<(f64, Place), RouteError> {
         let p = self.pack.projection.to_local(p);
         let mut best = (SNAP_LIMIT_M, None);
         for (i, e) in self.pack.edges.iter().enumerate() {
             let (d, at) = project_onto(&e.line, p);
             if d < best.0 {
-                best = (d, Some(Place { edge: i as u32, at }));
+                let edge = i as u32;
+                let track = None;
+                best = (d, Some(Place { edge, at, track }));
             }
         }
-        best.1.ok_or(RouteError::TooFarFromStreets)
+        let (distance, place) = best;
+        let place = place.ok_or(RouteError::TooFarFromStreets)?;
+        Ok((distance, place))
     }
 
     fn edge(&self, dir: Directed) -> &'a Edge {
@@ -372,14 +547,22 @@ impl<'a> Router<'a> {
                 reverse,
             };
             for lane in self.lanes(dir) {
+                // Stepping over to the other pavement right away is not free.
+                let begin = Progress {
+                    cost: match start.track {
+                        Some(t) if t != lane.track => self.edge(dir).kind.side_change_cost(),
+                        _ => 0.0,
+                    },
+                    ..Progress::default()
+                };
                 if start.edge == goal.edge
                     && let Some(span) = self.span(dir, Some(start.at), Some(goal.at))
                 {
-                    let end = self.walk(lane, span, Progress::default(), trip, |_, _, _, _, _| {});
+                    let end = self.walk(lane, span, begin, trip, |_, _, _, _, _| {});
                     limit = finish(end.cost, None, lane);
                 }
                 if let Some(span) = self.span(dir, Some(start.at), None) {
-                    let done = self.walk(lane, span, Progress::default(), trip, |_, _, _, _, _| {});
+                    let done = self.walk(lane, span, begin, trip, |_, _, _, _, _| {});
                     labels[lane.index()] = Some(Label {
                         done,
                         came_from: None,
@@ -448,15 +631,16 @@ impl<'a> Router<'a> {
         Ok(lanes)
     }
 
-    fn describe(&self, lanes: &[Lane], start: Place, goal: Place, trip: &Trip) -> Route {
-        let mut route = Route::default();
+    fn describe(&self, legs: &[Leg], trip: &Trip) -> Route {
+        let mut route = Route {
+            legs: legs.to_vec(),
+            ..Route::default()
+        };
         let mut now = Progress::default();
-        for (n, &lane) in lanes.iter().enumerate() {
-            let enter = (n == 0).then_some(start.at);
-            let leave = (n + 1 == lanes.len()).then_some(goal.at);
-            let span = self
-                .span(lane.dir, enter, leave)
-                .expect("the search only uses possible spans");
+        for (n, &Leg { lane, span }) in legs.iter().enumerate() {
+            if n > 0 {
+                now.cost += self.turn_cost(legs[n - 1].lane, lane);
+            }
             let edge = self.edge(lane.dir);
             let samples = &edge.tracks[usize::from(lane.track)].samples;
             let azimuth = trip.sun(now.seconds).azimuth;
@@ -507,6 +691,7 @@ impl<'a> Router<'a> {
                 }),
             }
         }
+        route.cost = now.cost;
         route.seconds = now.seconds;
         route
     }

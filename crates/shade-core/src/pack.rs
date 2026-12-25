@@ -6,7 +6,7 @@ use crate::sun::Sun;
 use serde::{Deserialize, Serialize};
 
 const MAGIC: &[u8; 4] = b"SMPK";
-pub const FORMAT_VERSION: u16 = 1;
+pub const FORMAT_VERSION: u16 = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum WayKind {
@@ -103,6 +103,15 @@ pub struct Edge {
     pub tracks: Vec<Track>,
 }
 
+/// Shapes for drawing the map. The router does not use them.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Backdrop {
+    /// Outer ring first, then courtyards.
+    pub buildings: Vec<Vec<Vec<Point>>>,
+    /// Centre and crown radius.
+    pub trees: Vec<(Point, f32)>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct CityPack {
     pub name: String,
@@ -111,6 +120,7 @@ pub struct CityPack {
     pub projection: Projection,
     pub node_count: u32,
     pub edges: Vec<Edge>,
+    pub backdrop: Backdrop,
 }
 
 #[derive(Debug, PartialEq, Eq)]
