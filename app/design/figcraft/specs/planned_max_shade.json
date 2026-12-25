@@ -1,0 +1,76 @@
+{
+ "name": "План · Максимум тени",
+ "order": 4,
+ "c": [
+  {
+   "t": "planbar",
+   "day": "15.07.2027",
+   "time": "16:00"
+  },
+  {
+   "t": "map"
+  },
+  {
+   "t": "panel",
+   "c": [
+    {
+     "t": "places",
+     "from": "A · Откуда",
+     "to_": "B · Куда",
+     "on": "to"
+    },
+    {
+     "t": "route",
+     "v": "Кратчайший",
+     "sum": "15 мин · 1.1 км · 600 м на солнце",
+     "parts": [
+      421,
+      78,
+      595
+     ]
+    },
+    {
+     "t": "route",
+     "v": "По тени",
+     "sum": "21 мин · 1.6 км · 170 м на солнце",
+     "parts": [
+      1410,
+      39,
+      172
+     ],
+     "strong": true
+    },
+    {
+     "t": "slider",
+     "value": 1,
+     "min": "Короче",
+     "max": "Максимум тени",
+     "to": "planned"
+    },
+    {
+     "t": "live",
+     "v": "Тень в реальном времени",
+     "hint": "Путь меняется вслед за солнцем, даже если вы остановились"
+    },
+    {
+     "t": "buttons",
+     "c": [
+      {
+       "kind": "outlined",
+       "v": "Пробная прогулка",
+       "to": "walking_trial"
+      },
+      {
+       "v": "Идти",
+       "to": "walking"
+      }
+     ]
+    },
+    {
+     "t": "credits",
+     "v": "Тень рассчитана, на улице ещё не проверена. © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Canopy height: Meta and World Resources Institute (CC BY 4.0)."
+    }
+   ]
+  }
+ ]
+}

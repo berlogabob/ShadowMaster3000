@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../design/design.dart';
 import 'city_map.dart';
 import 'engine.dart';
 import 'gps.dart';
@@ -49,7 +51,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ..showSnackBar(
       SnackBar(
         content: Text(texts.notice(notice)),
-        behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 3),
       ),
     );
@@ -130,15 +131,21 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: walk,
-    builder: (context, _) => Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _header(),
-            Expanded(child: CityMap(walk: walk)),
-            _panel(),
-          ],
+    builder: (context, _) => AnnotatedRegion(
+      // There is no app bar to colour the clock and battery of the phone.
+      value: Theme.of(context).brightness == Brightness.light
+          ? SystemUiOverlayStyle.dark
+          : SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _header(),
+              Expanded(child: CityMap(walk: walk)),
+              _panel(),
+            ],
+          ),
         ),
       ),
     ),
@@ -148,51 +155,72 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   Widget _header() {
     final t = walk.shownTime;
-    final day = Text('${_two(t.day)}.${_two(t.month)}.${t.year}');
-    final hour = Text('${_two(t.hour)}:${_two(t.minute)}');
+    final day = '${_two(t.day)}.${_two(t.month)}.${t.year}';
+    final hour = '${_two(t.hour)}:${_two(t.minute)}';
     final walking = walk.stage == Stage.walking || walk.stage == Stage.arrived;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: Row(
-        children: [
-          if (walking) ...[
-            const Icon(Icons.schedule, size: 18),
-            const SizedBox(width: 6),
-            hour,
-            const SizedBox(width: 12),
-            if (walk.trial)
-              Expanded(
-                child: Text(
-                  texts.trialNote,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-          ] else ...[
-            Expanded(
-              child: Wrap(
+      padding: const EdgeInsets.symmetric(
+        horizontal: kSpace16,
+        vertical: kSpace4,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: kSizeMinTapTarget),
+        child: walking
+            ? Row(
                 children: [
-                  TextButton(onPressed: _pickDay, child: day),
-                  TextButton(onPressed: _pickTime, child: hour),
-                  if (walk.departure != null)
-                    TextButton(
-                      onPressed: () => walk.setDeparture(null),
-                      child: Text(texts.now),
+                  const Icon(Icons.schedule, size: kIconBase),
+                  const SizedBox(width: kSpace8),
+                  Text(hour, style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(width: kSpace12),
+                  if (walk.trial)
+                    Expanded(
+                      child: Text(
+                        texts.trialNote,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _quiet(Theme.of(context).textTheme.bodySmall),
+                      ),
                     ),
                 ],
+              )
+            : SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: kSpace8,
+                  children: [
+                    ActionChip(
+                      avatar: const Icon(Icons.calendar_today),
+                      label: Text(day),
+                      onPressed: _pickDay,
+                    ),
+                    ActionChip(
+                      avatar: const Icon(Icons.schedule),
+                      label: Text(hour),
+                      onPressed: _pickTime,
+                    ),
+                    if (walk.departure != null)
+                      ActionChip(
+                        label: Text(texts.now),
+                        onPressed: () => walk.setDeparture(null),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ],
       ),
     );
   }
 
+  TextStyle? _quiet(TextStyle? style) =>
+      style?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+
   Widget _panel() {
     final style = Theme.of(context).textTheme;
-    return Material(
-      elevation: 8,
+    final panel = Material(
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(kRadiusExtraLarge),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: SafeArea(
         top: false,
         child: ConstrainedBox(
@@ -201,7 +229,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             maxHeight: MediaQuery.sizeOf(context).height * 0.6,
           ),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+              kSpace16,
+              kSpace16,
+              kSpace16,
+              kSpace12,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -214,15 +247,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   ],
                 },
                 if (walk.stage != Stage.arrived) ..._shadeControls(style),
-                const SizedBox(height: 4),
                 _buttons(),
-                const SizedBox(height: 6),
+                const SizedBox(height: kSpace8),
                 Text(
                   '${texts.calculated}. ${walk.engine.city.attribution}',
-                  style: style.labelSmall?.copyWith(
-                    color: Colors.black54,
-                    fontSize: 9,
-                  ),
+                  style: _quiet(style.labelSmall),
                 ),
               ],
             ),
@@ -230,28 +259,25 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         ),
       ),
     );
+    // The map goes on behind the round corners.
+    return ColoredBox(color: context.mapColors.mapGround, child: panel);
   }
 
   List<Widget> _planning(TextTheme style) => [
     Row(
       children: [
         Expanded(
-          child: Wrap(
-            spacing: 8,
-            children: [
-              ChoiceChip(
-                label: Text('A · ${texts.from}'),
-                selected: walk.choosingStart,
-                onSelected: (_) => walk.chooseStart(true),
-              ),
-              ChoiceChip(
-                label: Text('B · ${texts.to}'),
-                selected: !walk.choosingStart,
-                onSelected: (_) => walk.chooseStart(false),
-              ),
+          child: SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: true, label: Text('A · ${texts.from}')),
+              ButtonSegment(value: false, label: Text('B · ${texts.to}')),
             ],
+            selected: {walk.choosingStart},
+            onSelectionChanged: (chosen) => walk.chooseStart(chosen.first),
           ),
         ),
+        const SizedBox(width: kSpace8),
         IconButton(
           tooltip: texts.myPlace,
           onPressed: _startHere,
@@ -259,11 +285,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         ),
       ],
     ),
-    const SizedBox(height: 6),
+    const SizedBox(height: kSpace8),
     if (walk.stage == Stage.choosing)
-      Text(walk.choosingStart ? texts.tapStart : texts.tapGoal)
+      Text(
+        walk.choosingStart ? texts.tapStart : texts.tapGoal,
+        style: style.bodyLarge,
+      )
     else ...[
-      if (walk.light.sunElevation <= 0) Text(texts.night),
+      if (walk.light.sunElevation <= 0)
+        Text(texts.night, style: _quiet(style.bodyMedium)),
       _RouteRow(name: texts.shortest, route: walk.short!, texts: texts),
       _RouteRow(
         name: texts.shady,
@@ -284,8 +314,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ].join(', ');
     return [
       Text(line(current), style: style.titleMedium),
-      if (next != null) Text('${texts.then(current.length)}: ${line(next)}'),
-      const SizedBox(height: 4),
+      if (next != null)
+        Text(
+          '${texts.then(current.length)}: ${line(next)}',
+          style: _quiet(style.bodyMedium),
+        ),
+      const SizedBox(height: kSpace4),
       _RouteRow(name: texts.left, route: route, texts: texts, strong: true),
     ];
   }
@@ -300,19 +334,18 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Flexible(child: Text(texts.shorter, style: style.bodySmall)),
-        const SizedBox(width: 8),
-        Flexible(child: Text(texts.maxShade, style: style.bodySmall)),
+        Flexible(child: Text(texts.shorter, style: _quiet(style.bodySmall))),
+        const SizedBox(width: kSpace8),
+        Flexible(child: Text(texts.maxShade, style: _quiet(style.bodySmall))),
       ],
     ),
     CheckboxListTile(
       value: walk.live,
       onChanged: (v) => walk.setLive(v!),
-      title: Text(texts.live),
-      subtitle: Text(texts.liveHint, style: style.bodySmall),
+      title: Text(texts.live, style: style.bodyLarge),
+      subtitle: Text(texts.liveHint, style: _quiet(style.bodySmall)),
       controlAffinity: ListTileControlAffinity.leading,
       contentPadding: EdgeInsets.zero,
-      dense: true,
     ),
   ];
 
@@ -326,7 +359,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             child: Text(texts.trial),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: kSpace8),
         Expanded(
           child: FilledButton(onPressed: _go, child: Text(texts.go)),
         ),
@@ -341,7 +374,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               child: Text(texts.pause),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: kSpace8),
         ],
         Expanded(
           child: FilledButton(onPressed: _stop, child: Text(texts.stop)),
@@ -365,14 +398,15 @@ class _RouteRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(fontWeight: strong ? FontWeight.w700 : null);
+    final themed = Theme.of(context).textTheme;
+    final style = strong ? themed.titleSmall : themed.bodyMedium;
     final parts = [
       (Light.building, route.building),
       (Light.tree, route.tree),
       (Light.sun, route.sun),
     ];
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: kSpace4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -387,11 +421,11 @@ class _RouteRow extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: kSpace4),
           ClipRRect(
-            borderRadius: BorderRadius.circular(3),
+            borderRadius: BorderRadius.circular(kRadiusExtraSmall),
             child: SizedBox(
-              height: strong ? 7 : 4,
+              height: strong ? kSizeRouteBarStrong : kSizeRouteBar,
               child: Row(
                 children: [
                   for (final (light, metres) in parts)
@@ -399,7 +433,7 @@ class _RouteRow extends StatelessWidget {
                       Expanded(
                         flex: metres.round(),
                         child: ColoredBox(
-                          color: lightColours[light]!,
+                          color: context.mapColors.of(light),
                           child: const SizedBox.expand(),
                         ),
                       ),

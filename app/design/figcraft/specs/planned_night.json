@@ -1,0 +1,83 @@
+{
+ "name": "План · Ночь",
+ "order": 5,
+ "c": [
+  {
+   "t": "planbar",
+   "day": "15.07.2027",
+   "time": "22:30",
+   "now": "Сейчас",
+   "nowTo": "planned"
+  },
+  {
+   "t": "map"
+  },
+  {
+   "t": "panel",
+   "c": [
+    {
+     "t": "places",
+     "from": "A · Откуда",
+     "to_": "B · Куда",
+     "on": "to"
+    },
+    {
+     "t": "text",
+     "v": "Солнце зашло, тень не нужна",
+     "style": "bodyMedium",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "route",
+     "v": "Кратчайший",
+     "sum": "15 мин · 1.1 км · 0 м на солнце",
+     "parts": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": "route",
+     "v": "По тени",
+     "sum": "15 мин · 1.1 км · 0 м на солнце",
+     "parts": [
+      0,
+      0,
+      0
+     ],
+     "strong": true
+    },
+    {
+     "t": "slider",
+     "value": 0.5,
+     "min": "Короче",
+     "max": "Максимум тени"
+    },
+    {
+     "t": "live",
+     "v": "Тень в реальном времени",
+     "hint": "Путь меняется вслед за солнцем, даже если вы остановились"
+    },
+    {
+     "t": "buttons",
+     "c": [
+      {
+       "kind": "outlined",
+       "v": "Пробная прогулка",
+       "to": "walking_trial"
+      },
+      {
+       "v": "Идти",
+       "to": "walking"
+      }
+     ]
+    },
+    {
+     "t": "credits",
+     "v": "Тень рассчитана, на улице ещё не проверена. © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Canopy height: Meta and World Resources Institute (CC BY 4.0)."
+    }
+   ]
+  }
+ ]
+}

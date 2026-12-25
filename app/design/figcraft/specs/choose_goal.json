@@ -1,0 +1,47 @@
+{
+ "name": "Выбор · Куда",
+ "order": 2,
+ "c": [
+  {
+   "t": "planbar",
+   "day": "15.07.2027",
+   "time": "16:00"
+  },
+  {
+   "t": "map",
+   "to": "planned"
+  },
+  {
+   "t": "panel",
+   "c": [
+    {
+     "t": "places",
+     "from": "A · Откуда",
+     "to_": "B · Куда",
+     "on": "to"
+    },
+    {
+     "t": "text",
+     "v": "Нажмите на карту: куда идём",
+     "style": "bodyLarge",
+     "color": "onSurface"
+    },
+    {
+     "t": "slider",
+     "value": 0.5,
+     "min": "Короче",
+     "max": "Максимум тени"
+    },
+    {
+     "t": "live",
+     "v": "Тень в реальном времени",
+     "hint": "Путь меняется вслед за солнцем, даже если вы остановились"
+    },
+    {
+     "t": "credits",
+     "v": "Тень рассчитана, на улице ещё не проверена. © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Canopy height: Meta and World Resources Institute (CC BY 4.0)."
+    }
+   ]
+  }
+ ]
+}

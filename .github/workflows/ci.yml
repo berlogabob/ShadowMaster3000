@@ -29,7 +29,7 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
         working-directory: app
-      - run: dart format --output=none --set-exit-if-changed lib test hook
+      - run: dart format --output=none --set-exit-if-changed lib test hook tool
         working-directory: app
       - run: flutter analyze
         working-directory: app

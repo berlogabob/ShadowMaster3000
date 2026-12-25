@@ -26,6 +26,7 @@ protect you from heat.
 | `crates/city-builder` | Turns map data into one city pack file, draws and measures results |
 | `crates/shade-ffi` | Connects the engine to the app |
 | `app` | The Flutter app for Android and iOS. Linux is there for development |
+| `app/design` | [Design tokens and FigCraft screens](app/design/README.md), Material Design 3 |
 | `tools/fetch_city.py` | Downloads open data for an area |
 
 ## Run the app

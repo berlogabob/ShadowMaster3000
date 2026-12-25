@@ -1,0 +1,71 @@
+{
+ "name": "Прогулка · Новый путь",
+ "order": 8,
+ "c": [
+  {
+   "t": "walkbar",
+   "time": "16:00"
+  },
+  {
+   "t": "map"
+  },
+  {
+   "t": "panel",
+   "c": [
+    {
+     "t": "text",
+     "v": "Дорожка",
+     "style": "titleMedium",
+     "color": "onSurface"
+    },
+    {
+     "t": "text",
+     "v": "через 40 м: Rua do Amparo, левая сторона",
+     "style": "bodyMedium",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "gap",
+     "h": "s4"
+    },
+    {
+     "t": "route",
+     "v": "Осталось",
+     "sum": "17 мин · 1.3 км · 210 м на солнце",
+     "parts": [
+      1046,
+      39,
+      214
+     ],
+     "strong": true
+    },
+    {
+     "t": "slider",
+     "value": 0.5,
+     "min": "Короче",
+     "max": "Максимум тени"
+    },
+    {
+     "t": "live",
+     "v": "Тень в реальном времени",
+     "hint": "Путь меняется вслед за солнцем, даже если вы остановились"
+    },
+    {
+     "t": "buttons",
+     "c": [
+      {
+       "v": "Закончить",
+       "to": "planned"
+      }
+     ]
+    },
+    {
+     "t": "credits",
+     "v": "Тень рассчитана, на улице ещё не проверена. © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Canopy height: Meta and World Resources Institute (CC BY 4.0)."
+    }
+   ]
+  }
+ ],
+ "snackbar": "Солнце сместилось. Нашёл путь тенистее",
+ "after": "arrived"
+}

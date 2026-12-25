@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'design/design.dart';
 import 'src/engine.dart';
 import 'src/home.dart';
 import 'src/walk.dart';
@@ -20,7 +21,8 @@ class ShadowMasterApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'ShadowMaster3000',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(colorSchemeSeed: const Color(0xFF3D5A80)),
+    theme: shadowTheme(Brightness.light),
+    darkTheme: shadowTheme(Brightness.dark),
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     supportedLocales: const [Locale('en'), Locale('ru')],
     home: Home(walk: walk),

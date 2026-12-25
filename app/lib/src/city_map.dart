@@ -2,23 +2,27 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../design/design.dart';
 import 'engine.dart';
 import 'walk.dart';
 
-const lightColours = {
-  Light.sun: Color(0xFFF0A202),
-  Light.tree: Color(0xFF4C9F50),
-  Light.building: Color(0xFF3D5A80),
-  Light.night: Color(0xFF6B7280),
-};
+extension LightColour on MapColors {
+  Color of(Light light) => switch (light) {
+    Light.sun => lightSun,
+    Light.tree => lightTree,
+    Light.building => lightBuilding,
+    Light.night => lightNight,
+  };
+}
 
 /// Houses and trees, recorded once in squares so that only visible ones are
 /// drawn.
 class _Backdrop {
-  _Backdrop(City city) {
+  _Backdrop(City city, this.colours) {
     final houses = <(int, int), Path>{};
     for (final rings in city.buildings) {
       final path = Path()..fillType = PathFillType.evenOdd;
@@ -41,12 +45,12 @@ class _Backdrop {
         Rect.fromCircle(center: at, radius: city.trees[i + 2]),
       );
     }
-    final fill = Paint()..color = const Color(0xFFD5CFC4);
+    final fill = Paint()..color = colours.mapHouse;
     final edge = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.4
-      ..color = const Color(0xFFBDB5A6);
-    final green = Paint()..color = const Color(0xFFB9D8B0);
+      ..color = colours.mapHouseEdge;
+    final green = Paint()..color = colours.mapTree;
     for (final key in {...houses.keys, ...trees.keys}) {
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder);
@@ -61,6 +65,7 @@ class _Backdrop {
   }
 
   static const _size = 200.0;
+  final MapColors colours;
   final _squares = <(int, int), ui.Picture>{};
   double _reach = 0;
 
@@ -87,11 +92,11 @@ class CityMap extends StatefulWidget {
   final Walk walk;
 
   @override
-  State<CityMap> createState() => _CityMapState();
+  State<CityMap> createState() => CityMapState();
 }
 
-class _CityMapState extends State<CityMap> {
-  late final _backdrop = _Backdrop(widget.walk.engine.city);
+class CityMapState extends State<CityMap> {
+  _Backdrop? _backdrop;
 
   /// Place in the middle of the screen, in metres.
   late Offset _centre = widget.walk.engine.city.bounds.center;
@@ -100,11 +105,25 @@ class _CityMapState extends State<CityMap> {
   double _scale = 0;
   double _scaleBefore = 0;
   bool _follow = true;
+
+  /// What part of the city is shown, for drawing the same map in the design.
+  @visibleForTesting
+  ({Offset centre, double scale}) get view => (centre: _centre, scale: _scale);
+
   Stage? _stageBefore;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final colours = context.mapColors;
+    if (_backdrop?.colours == colours) return;
+    _backdrop?.dispose();
+    _backdrop = _Backdrop(widget.walk.engine.city, colours);
+  }
+
+  @override
   void dispose() {
-    _backdrop.dispose();
+    _backdrop?.dispose();
     super.dispose();
   }
 
@@ -170,13 +189,19 @@ class _CityMapState extends State<CityMap> {
             children: [
               RepaintBoundary(
                 child: CustomPaint(
-                  painter: _MapPainter(walk, _backdrop, _centre, _scale),
+                  painter: _MapPainter(
+                    walk,
+                    _backdrop!,
+                    Theme.of(context).textTheme.titleSmall!,
+                    _centre,
+                    _scale,
+                  ),
                 ),
               ),
               if (walk.stage == Stage.walking && !_follow)
                 Positioned(
-                  right: 12,
-                  bottom: 12,
+                  right: kSpace16,
+                  bottom: kSpace16,
                   child: FloatingActionButton.small(
                     onPressed: () => setState(() => _follow = true),
                     child: const Icon(Icons.navigation),
@@ -191,7 +216,7 @@ class _CityMapState extends State<CityMap> {
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.walk, this.backdrop, this.centre, this.scale)
+  _MapPainter(this.walk, this.backdrop, this.letters, this.centre, this.scale)
     : light = walk.light,
       short = walk.stage == Stage.planned ? walk.short : null,
       shady = walk.shady,
@@ -201,16 +226,19 @@ class _MapPainter extends CustomPainter {
 
   final Walk walk;
   final _Backdrop backdrop;
+  final TextStyle letters;
   final Offset centre;
   final double scale;
   final CityLight light;
   final WalkRoute? short, shady;
   final Offset? from, to, here;
 
+  MapColors get colours => backdrop.colours;
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
-    canvas.drawColor(const Color(0xFFF4F1EA), BlendMode.src);
+    canvas.drawColor(colours.mapGround, BlendMode.src);
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(scale, -scale); // north is up
@@ -223,15 +251,15 @@ class _MapPainter extends CustomPainter {
     backdrop.paint(canvas, visible);
 
     final routeShown = shady != null;
-    _lines(canvas, light.lit, 1.6, routeShown ? 0.4 : 1);
+    _lines(canvas, light.lit, 1.6, routeShown ? kOpacityStreetBehindRoute : 1);
     // Route widths stay the same on the screen at any zoom.
     if (short case final r?) {
-      _halo(canvas, r.lines, 7 / scale);
-      _lines(canvas, r.lit, 4 / scale, 1);
+      _halo(canvas, r.lines, (kSizeLineShort + 2 * kSizeLineHalo) / scale);
+      _lines(canvas, r.lit, kSizeLineShort / scale, 1);
     }
     if (shady case final r?) {
-      _halo(canvas, r.lines, 11 / scale);
-      _lines(canvas, r.lit, 8 / scale, 1);
+      _halo(canvas, r.lines, (kSizeLineShady + 2 * kSizeLineHalo) / scale);
+      _lines(canvas, r.lit, kSizeLineShady / scale, 1);
     }
     canvas.restore();
 
@@ -244,8 +272,12 @@ class _MapPainter extends CustomPainter {
     if (to case final p?) _pin(canvas, screen(p), 'B');
     if (here case final p?) {
       canvas
-        ..drawCircle(screen(p), 12, Paint()..color = Colors.white)
-        ..drawCircle(screen(p), 9, Paint()..color = const Color(0xFFD62246));
+        ..drawCircle(
+          screen(p),
+          kSizeHere / 2 + kSizeMapHalo,
+          Paint()..color = colours.routeHalo,
+        )
+        ..drawCircle(screen(p), kSizeHere / 2, Paint()..color = colours.here);
     }
   }
 
@@ -255,7 +287,7 @@ class _MapPainter extends CustomPainter {
         ui.PointMode.lines,
         lines,
         Paint()
-          ..color = lightColours[kind]!.withValues(alpha: opacity)
+          ..color = colours.of(kind).withValues(alpha: opacity)
           ..strokeWidth = width
           ..strokeCap = StrokeCap.round,
       );
@@ -267,24 +299,23 @@ class _MapPainter extends CustomPainter {
         ui.PointMode.lines,
         lines,
         Paint()
-          ..color = Colors.white
+          ..color = colours.routeHalo
           ..strokeWidth = width
           ..strokeCap = StrokeCap.round,
       );
 
   void _pin(Canvas canvas, Offset at, String letter) {
     canvas
-      ..drawCircle(at, 15, Paint()..color = Colors.white)
-      ..drawCircle(at, 13, Paint()..color = const Color(0xFF1D1D1F));
+      ..drawCircle(
+        at,
+        kSizePin / 2 + kSizeMapHalo,
+        Paint()..color = colours.routeHalo,
+      )
+      ..drawCircle(at, kSizePin / 2, Paint()..color = colours.pin);
     final text = TextPainter(
       text: TextSpan(
         text: letter,
-        style: const TextStyle(
-          color: Colors.white,
-          fontFamily: 'Roboto',
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-        ),
+        style: letters.copyWith(color: colours.onPin),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -294,6 +325,8 @@ class _MapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MapPainter old) =>
+      old.backdrop != backdrop ||
+      old.letters != letters ||
       old.centre != centre ||
       old.scale != scale ||
       old.light != light ||

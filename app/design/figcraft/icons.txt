@@ -1,0 +1,9 @@
+calendar_today e122
+schedule e556
+my_location e418
+check_box e157
+check_box_outline_blank e158
+navigation e41e
+signal_cellular_alt e5a7
+wifi e6e7
+battery_full e0d2
