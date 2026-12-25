@@ -164,18 +164,25 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               Expanded(
                 child: Text(
                   texts.trialNote,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
           ] else ...[
-            TextButton(onPressed: _pickDay, child: day),
-            TextButton(onPressed: _pickTime, child: hour),
-            const Spacer(),
-            if (walk.departure != null)
-              TextButton(
-                onPressed: () => walk.setDeparture(null),
-                child: Text(texts.now),
+            Expanded(
+              child: Wrap(
+                children: [
+                  TextButton(onPressed: _pickDay, child: day),
+                  TextButton(onPressed: _pickTime, child: hour),
+                  if (walk.departure != null)
+                    TextButton(
+                      onPressed: () => walk.setDeparture(null),
+                      child: Text(texts.now),
+                    ),
+                ],
               ),
+            ),
           ],
         ],
       ),
@@ -188,29 +195,37 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       elevation: 8,
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ...switch (walk.stage) {
-                Stage.choosing || Stage.planned => _planning(style),
-                Stage.walking => _walking(style),
-                Stage.arrived => [Text(texts.arrived, style: style.titleLarge)],
-              },
-              if (walk.stage != Stage.arrived) ..._shadeControls(style),
-              const SizedBox(height: 4),
-              _buttons(),
-              const SizedBox(height: 6),
-              Text(
-                '${texts.calculated}. ${walk.engine.city.attribution}',
-                style: style.labelSmall?.copyWith(
-                  color: Colors.black54,
-                  fontSize: 9,
+        child: ConstrainedBox(
+          // With large text the panel scrolls, the map stays visible.
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ...switch (walk.stage) {
+                  Stage.choosing || Stage.planned => _planning(style),
+                  Stage.walking => _walking(style),
+                  Stage.arrived => [
+                    Text(texts.arrived, style: style.titleLarge),
+                  ],
+                },
+                if (walk.stage != Stage.arrived) ..._shadeControls(style),
+                const SizedBox(height: 4),
+                _buttons(),
+                const SizedBox(height: 6),
+                Text(
+                  '${texts.calculated}. ${walk.engine.city.attribution}',
+                  style: style.labelSmall?.copyWith(
+                    color: Colors.black54,
+                    fontSize: 9,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -220,18 +235,23 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   List<Widget> _planning(TextTheme style) => [
     Row(
       children: [
-        ChoiceChip(
-          label: Text('A · ${texts.from}'),
-          selected: walk.choosingStart,
-          onSelected: (_) => walk.chooseStart(true),
+        Expanded(
+          child: Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                label: Text('A · ${texts.from}'),
+                selected: walk.choosingStart,
+                onSelected: (_) => walk.chooseStart(true),
+              ),
+              ChoiceChip(
+                label: Text('B · ${texts.to}'),
+                selected: !walk.choosingStart,
+                onSelected: (_) => walk.chooseStart(false),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(width: 8),
-        ChoiceChip(
-          label: Text('B · ${texts.to}'),
-          selected: !walk.choosingStart,
-          onSelected: (_) => walk.chooseStart(false),
-        ),
-        const Spacer(),
         IconButton(
           tooltip: texts.myPlace,
           onPressed: _startHere,
@@ -280,8 +300,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(texts.shorter, style: style.bodySmall),
-        Text(texts.maxShade, style: style.bodySmall),
+        Flexible(child: Text(texts.shorter, style: style.bodySmall)),
+        const SizedBox(width: 8),
+        Flexible(child: Text(texts.maxShade, style: style.bodySmall)),
       ],
     ),
     CheckboxListTile(
@@ -353,11 +374,12 @@ class _RouteRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              Expanded(child: Text(name, style: style)),
+              Text(name, style: style),
               Text(
                 '${texts.minutes(route.seconds)} · ${texts.metres(route.length)}'
                 ' · ${texts.inSun(route.sun)}',

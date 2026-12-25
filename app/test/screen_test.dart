@@ -67,6 +67,8 @@ void main() {
     expect(walk.shady!.sun, lessThan(walk.short!.sun));
     await _save(tester, 'max');
 
+    await tester.ensureVisible(find.text('Пробная прогулка'));
+    await tester.pump();
     await tester.tap(find.text('Пробная прогулка'));
     await tester.pump();
     final before = walk.shady!.length;
@@ -74,20 +76,51 @@ void main() {
     expect(walk.shady!.length, lessThan(before));
     await _save(tester, 'walk');
 
+    await tester.ensureVisible(find.text('Тень в реальном времени'));
+    await tester.pump();
     await tester.tap(find.text('Тень в реальном времени'));
     await tester.pump();
     expect(walk.live, isFalse);
 
     final time = walk.now;
+    await tester.ensureVisible(find.text('Ждать 30 мин'));
+    await tester.pump();
     await tester.tap(find.text('Ждать 30 мин'));
     await tester.pump();
     expect(walk.now.difference(time).inMinutes, greaterThanOrEqualTo(30));
 
+    await tester.ensureVisible(find.text('Закончить'));
+    await tester.pump();
     await tester.tap(find.text('Закончить'));
     await tester.pump();
     expect(walk.stage, Stage.planned);
     expect(tester.takeException(), isNull);
 
+    await tester.pumpWidget(const SizedBox());
+    walk.dispose();
+    engine.close();
+  });
+
+  testWidgets('fits a small phone with large text', (tester) async {
+    tester.view.physicalSize = const Size(640, 1136);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+    final engine = Engine(File('assets/lisbon.smpk').readAsBytesSync());
+    final walk = Walk(engine, clock: () => DateTime(2027, 7, 15, 16));
+    await tester.pumpWidget(ShadowMasterApp(walk: walk));
+    walk
+      ..setDeparture(DateTime(2027, 7, 15, 12))
+      ..tapMap(engine.city.fromGps(38.7139, -9.1394))
+      ..tapMap(engine.city.fromGps(38.7118, -9.1300));
+    await tester.pump();
+    walk.start(trial: true);
+    await tester.pump(const Duration(seconds: 1));
+    expect(walk.stage, Stage.walking);
+
+    // Overflowing text would have failed the test by now.
     await tester.pumpWidget(const SizedBox());
     walk.dispose();
     engine.close();
