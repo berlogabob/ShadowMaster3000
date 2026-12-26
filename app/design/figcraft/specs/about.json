@@ -1,0 +1,111 @@
+{
+ "name": "О приложении",
+ "order": 21,
+ "c": [
+  {
+   "t": "appbar",
+   "v": "О приложении",
+   "backTo": "settings"
+  },
+  {
+   "t": "col",
+   "name": "About",
+   "w": "fill",
+   "gap": "s8",
+   "pad": [
+    0,
+    "s16",
+    0,
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "col",
+     "w": "fill",
+     "pad": [
+      0,
+      0,
+      "s8",
+      0
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "ShadowMaster3000",
+       "style": "headlineSmall",
+       "color": "onSurface"
+      },
+      {
+       "t": "text",
+       "v": "Версия 0.1.0",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Пешая навигация, которая ведёт по тени. Бесплатная, с открытым кодом.",
+     "style": "bodyLarge",
+     "color": "onSurface"
+    },
+    {
+     "t": "text",
+     "v": "Тень рассчитана по карте и на улице ещё не проверена. Не полагайтесь на неё как на защиту от жары.",
+     "style": "bodyLarge",
+     "color": "onSurface"
+    },
+    {
+     "t": "text",
+     "v": "Местоположение и сохранённые места остаются в телефоне",
+     "style": "bodyLarge",
+     "color": "onSurface"
+    }
+   ]
+  },
+  {
+   "t": "heading",
+   "v": "Данные карты"
+  },
+  {
+   "t": "col",
+   "w": "fill",
+   "pad": [
+    0,
+    "s16",
+    "s16",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "text",
+     "v": "© OpenStreetMap contributors, Overture Maps Foundation (ODbL). Canopy height: Meta and World Resources Institute (CC BY 4.0).",
+     "style": "bodyMedium",
+     "color": "onSurfaceVariant"
+    }
+   ]
+  },
+  {
+   "t": "divider"
+  },
+  {
+   "t": "gap",
+   "h": "s8"
+  },
+  {
+   "t": "item",
+   "icon": "code",
+   "v": "Исходный код"
+  },
+  {
+   "t": "item",
+   "icon": "description",
+   "v": "Лицензия AGPL-3.0"
+  },
+  {
+   "t": "item",
+   "icon": "library_books",
+   "v": "Лицензии библиотек"
+  }
+ ]
+}

@@ -1,0 +1,83 @@
+{
+ "name": "Избранное · Пусто",
+ "order": 18,
+ "c": [
+  {
+   "t": "appbar",
+   "v": "Избранное",
+   "backTo": "home"
+  },
+  {
+   "t": "col",
+   "name": "Empty",
+   "w": "fill",
+   "h": "fill",
+   "main": "center",
+   "cross": "center",
+   "pad": [
+    "s24",
+    "s24",
+    "s24",
+    "s24"
+   ],
+   "c": [
+    {
+     "t": "icon",
+     "v": "bookmark_border",
+     "color": "primary",
+     "size": "large"
+    },
+    {
+     "t": "gap",
+     "h": "s16"
+    },
+    {
+     "t": "text",
+     "v": "Здесь пока пусто",
+     "style": "titleLarge",
+     "color": "onSurface",
+     "align": "center"
+    },
+    {
+     "t": "gap",
+     "h": "s8"
+    },
+    {
+     "t": "text",
+     "v": "Нажмите на карту и сохраните место. Или откройте файл KMZ, KML, GPX или GeoJSON из CoMaps, Organic Maps и других карт.",
+     "style": "bodyMedium",
+     "color": "onSurfaceVariant",
+     "align": "center"
+    },
+    {
+     "t": "gap",
+     "h": "s24"
+    },
+    {
+     "t": "row",
+     "name": "Button/Импорт из файла",
+     "w": "hug",
+     "h": 40,
+     "radius": "full",
+     "border": "outline",
+     "pad": [
+      0,
+      "s24",
+      0,
+      "s24"
+     ],
+     "cross": "center",
+     "to": "favourites",
+     "c": [
+      {
+       "t": "text",
+       "v": "Импорт из файла",
+       "style": "labelLarge",
+       "color": "primary"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -12,8 +12,13 @@ and Alfama in Lisbon.
   are as the sun moves, also after you stopped somewhere. Leaving the way always
   gives you a new one.
 - A trial walk shows all this at 20 times the speed, from your sofa.
-- The map and the routes work without internet. Your location stays on the
-  phone.
+- Find a street, a square or a sight by name, or tap the map. House numbers and
+  most cafés are not in the search yet.
+- Save places to favourites. Import them from KMZ, KML, GPX and GeoJSON files of
+  CoMaps, Organic Maps and other map apps, and export them as KMZ, GPX or
+  GeoJSON. Tracks in a file are left out.
+- The map, the search and the routes work without internet. There is no account.
+  Your location and your places stay on the phone.
 
 The shade is calculated, not yet checked on the street. Do not rely on it to
 protect you from heat.
@@ -26,6 +31,7 @@ protect you from heat.
 | `crates/city-builder` | Turns map data into one city pack file, draws and measures results |
 | `crates/shade-ffi` | Connects the engine to the app |
 | `app` | The Flutter app for Android and iOS. Linux is there for development |
+| `app/design` | [Design tokens and FigCraft screens](app/design/README.md), Material Design 3 |
 | `tools/fetch_city.py` | Downloads open data for an area |
 
 ## Run the app
@@ -44,7 +50,8 @@ Keep the screen on while walking: the app does not run in the background yet.
 ## Build a city
 
 You need Rust and Python 3. To use the result in the app, copy it to
-`app/assets/lisbon.smpk`.
+`app/assets/lisbon.smpk`, and `places.json`, the names for the search, to
+`app/assets/lisbon_places.json`.
 
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
@@ -109,7 +116,7 @@ python3 -m unittest discover -s tools
 ## Licences
 
 Code: [AGPL-3.0](LICENSE). City packs, including
-`app/assets/lisbon.smpk`, are under the ODbL. They contain data © OpenStreetMap contributors, via Overture Maps Foundation
+`app/assets/lisbon.smpk` and `lisbon_places.json`, are under the ODbL. They contain data © OpenStreetMap contributors, via Overture Maps Foundation
 ([ODbL](https://opendatacommons.org/licenses/odbl/)), and canopy heights from
 Meta and World Resources Institute (CC BY 4.0). Keep the attribution stored in
 the pack visible wherever you show it.

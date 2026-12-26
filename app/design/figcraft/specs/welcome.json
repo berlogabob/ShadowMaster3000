@@ -1,0 +1,135 @@
+{
+ "name": "Первый запуск",
+ "order": 1,
+ "c": [
+  {
+   "t": "col",
+   "name": "Welcome",
+   "w": "fill",
+   "h": "fill",
+   "pad": [
+    "s24",
+    "s24",
+    "s24",
+    "s24"
+   ],
+   "c": [
+    {
+     "t": "col",
+     "w": "fill",
+     "h": "fill",
+     "main": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Гуляйте в тени",
+       "style": "headlineMedium",
+       "color": "onSurface"
+      },
+      {
+       "t": "gap",
+       "h": "s24"
+      },
+      {
+       "t": "row",
+       "w": "fill",
+       "gap": "s16",
+       "cross": "center",
+       "pad": [
+        "s12",
+        0,
+        "s12",
+        0
+       ],
+       "c": [
+        {
+         "t": "icon",
+         "v": "park",
+         "color": "primary"
+        },
+        {
+         "t": "text",
+         "v": "Путь по тени деревьев и домов на нужный час",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "w": "fill",
+       "gap": "s16",
+       "cross": "center",
+       "pad": [
+        "s12",
+        0,
+        "s12",
+        0
+       ],
+       "c": [
+        {
+         "t": "icon",
+         "v": "offline_pin",
+         "color": "primary"
+        },
+        {
+         "t": "text",
+         "v": "Карта Байши и Алфамы в Лиссабоне работает без интернета",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "w": "fill",
+       "gap": "s16",
+       "cross": "center",
+       "pad": [
+        "s12",
+        0,
+        "s12",
+        0
+       ],
+       "c": [
+        {
+         "t": "icon",
+         "v": "lock",
+         "color": "primary"
+        },
+        {
+         "t": "text",
+         "v": "Местоположение и сохранённые места остаются в телефоне",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "buttons",
+     "c": [
+      {
+       "v": "Разрешить местоположение",
+       "to": "home"
+      }
+     ]
+    },
+    {
+     "t": "gap",
+     "h": "s8"
+    },
+    {
+     "t": "textbutton",
+     "v": "Не сейчас",
+     "w": "fill",
+     "to": "home"
+    }
+   ]
+  }
+ ]
+}

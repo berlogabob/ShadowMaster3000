@@ -1,6 +1,8 @@
 import unittest
 
-from fetch_city import foot_allowed, is_covered, is_station_or_indoors, number, quadkey, walk_kind
+from fetch_city import (
+    foot_allowed, is_covered, is_station_or_indoors, merge_places, number, place_kind, quadkey, walk_kind,
+)  # fmt: skip
 
 
 class Rules(unittest.TestCase):
@@ -42,6 +44,28 @@ class Rules(unittest.TestCase):
         self.assertEqual(number("12 m"), 12)
         self.assertIsNone(number("tall"))
         self.assertEqual(quadkey(-9.137, 38.71), "033110211")
+
+    def test_searchable_places(self):
+        row = lambda group, kind: {"subtype": group, "class": kind}
+        self.assertEqual(place_kind(row("religious", "church"), "building"), "church")
+        self.assertEqual(place_kind(row(None, None), "building"), "place")
+        self.assertIsNone(place_kind(row("transit", "stop_position"), "infrastructure"))
+        self.assertIsNone(place_kind(row("military", "military"), "land_use"))
+        found = [
+            ("station", "Rossio", 38.7138, -9.1392),
+            ("station", "Rossio", 38.7139, -9.1394),
+            ("place", "Teatro", 38.70, -9.14),
+            ("sight", "Teatro", 38.70, -9.14),
+        ]
+        streets = {"Rossio": [(38.7, -9.1)], "Rua A": [(1.0, 1.0), (1.0, 1.2), (1.0, 1.1)]}
+        self.assertEqual(
+            merge_places(found, streets),
+            [
+                ["sight", "Teatro", 38.70, -9.14],
+                ["station", "Rossio", 38.7138, -9.1392],
+                ["street", "Rua A", 1.0, 1.1, 1.0, 1.0, 1.0, 1.2],
+            ],
+        )
 
 
 if __name__ == "__main__":

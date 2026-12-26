@@ -1,0 +1,65 @@
+{
+ "name": "Настройки",
+ "order": 20,
+ "c": [
+  {
+   "t": "appbar",
+   "v": "Настройки",
+   "backTo": "home"
+  },
+  {
+   "t": "heading",
+   "v": "Тема"
+  },
+  {
+   "t": "segmented",
+   "options": [
+    "Авто",
+    "Светлая",
+    "Тёмная"
+   ],
+   "on": 0
+  },
+  {
+   "t": "heading",
+   "v": "Язык"
+  },
+  {
+   "t": "segmented",
+   "options": [
+    "Авто",
+    "Русский",
+    "English"
+   ],
+   "on": 0
+  },
+  {
+   "t": "heading",
+   "v": "Карта без интернета"
+  },
+  {
+   "t": "item",
+   "icon": "offline_pin",
+   "v": "Lisboa: Baixa e Alfama",
+   "second": "Уже в приложении, 4.7 МБ. Других районов пока нет",
+   "h": 88
+  },
+  {
+   "t": "gap",
+   "h": "s8"
+  },
+  {
+   "t": "divider"
+  },
+  {
+   "t": "gap",
+   "h": "s8"
+  },
+  {
+   "t": "item",
+   "icon": "info_outline",
+   "v": "О приложении",
+   "to": "about"
+  }
+ ]
+}

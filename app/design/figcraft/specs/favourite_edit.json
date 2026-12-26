@@ -1,0 +1,59 @@
+{
+ "name": "Избранное · Изменить",
+ "order": 19,
+ "c": [
+  {
+   "t": "appbar",
+   "v": "Изменить место",
+   "start": "close",
+   "action": "Сохранить",
+   "backTo": "favourites",
+   "actionTo": "favourites"
+  },
+  {
+   "t": "col",
+   "name": "Form",
+   "w": "fill",
+   "pad": [
+    "s8",
+    "s16",
+    "s16",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "field",
+     "label": "Название",
+     "v": "Miradouro de Santa Luzia",
+     "h": 56
+    },
+    {
+     "t": "field",
+     "label": "Заметка",
+     "v": "После шести вечера тут уже тень",
+     "h": 104
+    },
+    {
+     "t": "gap",
+     "h": "s8"
+    },
+    {
+     "t": "text",
+     "v": "38.71163, -9.13020",
+     "style": "bodyMedium",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "gap",
+     "h": "s8"
+    },
+    {
+     "t": "textbutton",
+     "v": "Удалить",
+     "color": "error",
+     "to": "favourites_empty"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "name": "Выбор · Откуда",
+ "order": 5,
+ "c": [
+  {
+   "t": "ends",
+   "goal": "Miradouro de Santa Luzia",
+   "fromTo": "search_start",
+   "closeTo": "home"
+  },
+  {
+   "t": "map",
+   "to": "planned"
+  },
+  {
+   "t": "panel",
+   "c": [
+    {
+     "t": "text",
+     "v": "Осталось выбрать, откуда идём: на карте или в поле вверху",
+     "style": "bodyLarge",
+     "color": "onSurface"
+    },
+    {
+     "t": "gap",
+     "h": "s8"
+    },
+    {
+     "t": "when",
+     "day": "15.07.2027",
+     "time": "16:00"
+    },
+    {
+     "t": "credits",
+     "v": "Тень рассчитана, на улице ещё не проверена. © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Canopy height: Meta and World Resources Institute (CC BY 4.0)."
+    }
+   ]
+  }
+ ]
+}

@@ -29,8 +29,8 @@ class Walk extends ChangeNotifier {
   Stage stage = Stage.choosing;
   Offset? from, to;
 
-  /// The next tap on the map sets the start rather than the destination.
-  bool choosingStart = true;
+  /// What the two ends are called on the screen.
+  String fromName = '', toName = '';
 
   /// 0 = shortest, 1 = maximum shade.
   double balance = 0.5;
@@ -56,24 +56,23 @@ class Walk extends ChangeNotifier {
       ? now
       : departure ?? _clock();
 
-  void tapMap(Offset place) {
-    if (stage == Stage.walking || stage == Stage.arrived) return;
-    if (choosingStart) {
-      setStart(place);
-    } else {
-      to = place;
-      _plan();
-    }
-  }
-
-  void setStart(Offset place) {
+  void setStart(Offset place, [String name = '']) {
     from = place;
-    choosingStart = false;
+    fromName = name;
     _plan();
   }
 
-  void chooseStart(bool start) {
-    choosingStart = start;
+  void setGoal(Offset place, [String name = '']) {
+    to = place;
+    toName = name;
+    _plan();
+  }
+
+  /// Back to the empty map.
+  void clear() {
+    from = to = null;
+    short = shady = null;
+    stage = Stage.choosing;
     notifyListeners();
   }
 

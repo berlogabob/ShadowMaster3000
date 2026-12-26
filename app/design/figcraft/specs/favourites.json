@@ -1,0 +1,45 @@
+{
+ "name": "Избранное",
+ "order": 16,
+ "c": [
+  {
+   "t": "appbar",
+   "v": "Избранное",
+   "end": "more_vert",
+   "backTo": "home",
+   "endTo": "favourites_menu"
+  },
+  {
+   "t": "item",
+   "icon": "bookmark",
+   "v": "Miradouro de Santa Luzia",
+   "second": "После шести вечера тут уже тень",
+   "end": "edit",
+   "endTo": "favourite_edit",
+   "to": "place_saved"
+  },
+  {
+   "t": "item",
+   "icon": "bookmark",
+   "v": "Кофе у театра",
+   "second": "Столики под деревьями",
+   "end": "edit",
+   "endTo": "favourite_edit"
+  },
+  {
+   "t": "item",
+   "icon": "bookmark",
+   "v": "Praça da Figueira",
+   "end": "edit",
+   "endTo": "favourite_edit"
+  },
+  {
+   "t": "item",
+   "icon": "bookmark",
+   "v": "Livraria Lello",
+   "second": "Вне карты",
+   "end": "edit",
+   "endTo": "favourite_edit"
+  }
+ ]
+}

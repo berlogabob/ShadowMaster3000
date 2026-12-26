@@ -1,0 +1,45 @@
+{
+ "name": "Карта · Место",
+ "order": 3,
+ "c": [
+  {
+   "t": "searchbar",
+   "v": "Найти место или улицу",
+   "to": "search_results",
+   "favouritesTo": "favourites",
+   "settingsTo": "settings"
+  },
+  {
+   "t": "map"
+  },
+  {
+   "t": "panel",
+   "c": [
+    {
+     "t": "card",
+     "v": "Miradouro de Santa Luzia",
+     "second": "38.71180, -9.13000",
+     "closeTo": "home",
+     "saveTo": "place_saved"
+    },
+    {
+     "t": "buttons",
+     "c": [
+      {
+       "kind": "outlined",
+       "v": "Отсюда"
+      },
+      {
+       "v": "Сюда",
+       "to": "choose_start"
+      }
+     ]
+    },
+    {
+     "t": "credits",
+     "v": "Тень рассчитана, на улице ещё не проверена. © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Canopy height: Meta and World Resources Institute (CC BY 4.0)."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,77 @@
+{
+ "name": "План · Нет GPS",
+ "order": 11,
+ "c": [
+  {
+   "t": "ends",
+   "from": "Dom Pedro IV",
+   "goal": "Miradouro de Santa Luzia",
+   "closeTo": "home"
+  },
+  {
+   "t": "map"
+  },
+  {
+   "t": "panel",
+   "c": [
+    {
+     "t": "when",
+     "day": "15.07.2027",
+     "time": "16:00"
+    },
+    {
+     "t": "route",
+     "v": "Кратчайший",
+     "sum": "15 мин · 1.1 км · 600 м на солнце",
+     "parts": [
+      421,
+      78,
+      595
+     ]
+    },
+    {
+     "t": "route",
+     "v": "По тени",
+     "sum": "17 мин · 1.3 км · 210 м на солнце",
+     "parts": [
+      1046,
+      39,
+      214
+     ],
+     "strong": true
+    },
+    {
+     "t": "slider",
+     "value": 0.5,
+     "min": "Короче",
+     "max": "Максимум тени"
+    },
+    {
+     "t": "live",
+     "v": "Тень в реальном времени",
+     "hint": "Путь меняется вслед за солнцем, даже если вы остановились"
+    },
+    {
+     "t": "buttons",
+     "c": [
+      {
+       "kind": "outlined",
+       "v": "Пробная прогулка",
+       "to": "walking_trial"
+      },
+      {
+       "v": "Идти",
+       "to": "walking"
+      }
+     ]
+    },
+    {
+     "t": "credits",
+     "v": "Тень рассчитана, на улице ещё не проверена. © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Canopy height: Meta and World Resources Institute (CC BY 4.0)."
+    }
+   ]
+  }
+ ],
+ "snackbar": "Нет доступа к местоположению. Разрешите его в настройках телефона",
+ "after": "planned"
+}

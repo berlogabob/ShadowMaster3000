@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -6,8 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadowmaster/main.dart';
+import 'package:shadowmaster/src/city_map.dart';
 import 'package:shadowmaster/src/engine.dart';
+import 'package:shadowmaster/src/file_dialogs.dart';
+import 'package:shadowmaster/src/place_files.dart';
 import 'package:shadowmaster/src/walk.dart';
+
+import 'support/data.dart';
 
 /// Set SCREENSHOTS to a folder to also save what the test sees.
 final _folder = Platform.environment['SCREENSHOTS'];
@@ -48,13 +54,14 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
 
     final engine = Engine(File('assets/lisbon.smpk').readAsBytesSync());
-    final walk = Walk(engine, clock: () => DateTime(2027, 7, 15, 16));
-    await tester.pumpWidget(ShadowMasterApp(walk: walk));
-    expect(find.text('Нажмите на карту: откуда идём'), findsOneWidget);
+    final data = testData(engine);
+    final walk = data.walk;
+    await tester.pumpWidget(ShadowMasterApp(data: data));
+    expect(find.text('Найти место или улицу'), findsOneWidget);
 
     walk
-      ..tapMap(engine.city.fromGps(38.7139, -9.1394))
-      ..tapMap(engine.city.fromGps(38.7118, -9.1300));
+      ..setStart(engine.city.fromGps(38.7139, -9.1394), 'Rossio')
+      ..setGoal(engine.city.fromGps(38.7118, -9.1300), 'Alfama');
     await tester.pump();
     expect(find.text('Кратчайший'), findsOneWidget);
     await _save(tester, 'plan');
@@ -109,12 +116,13 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
 
     final engine = Engine(File('assets/lisbon.smpk').readAsBytesSync());
-    final walk = Walk(engine, clock: () => DateTime(2027, 7, 15, 16));
-    await tester.pumpWidget(ShadowMasterApp(walk: walk));
+    final data = testData(engine);
+    final walk = data.walk;
+    await tester.pumpWidget(ShadowMasterApp(data: data));
     walk
       ..setDeparture(DateTime(2027, 7, 15, 12))
-      ..tapMap(engine.city.fromGps(38.7139, -9.1394))
-      ..tapMap(engine.city.fromGps(38.7118, -9.1300));
+      ..setStart(engine.city.fromGps(38.7139, -9.1394), 'Rossio')
+      ..setGoal(engine.city.fromGps(38.7118, -9.1300), 'Alfama');
     await tester.pump();
     walk.start(trial: true);
     await tester.pump(const Duration(seconds: 1));
@@ -125,4 +133,177 @@ void main() {
     walk.dispose();
     engine.close();
   });
+
+  testWidgets('find a place, save it, edit it, delete it, walk there', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.localesTestValue = [const Locale('ru')];
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+    final engine = Engine(File(packFile).readAsBytesSync());
+    final data = testData(engine, welcomed: false);
+    await tester.pumpWidget(ShadowMasterApp(data: data));
+    await tester.tap(find.text('Не сейчас'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Найти место или улицу'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'santa justa');
+    await tester.pump();
+    await tester.tap(find.text('Elevador de Santa Justa'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Сохранить'));
+    await tester.pump();
+    expect(data.favourites.all.single.name, 'Elevador de Santa Justa');
+
+    await tester.tap(find.byTooltip('Изменить'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Утром нет очереди');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Утром нет очереди'), findsOneWidget);
+
+    await tester.tap(find.text('Отсюда'));
+    await tester.pump();
+    expect(data.walk.fromName, 'Elevador de Santa Justa');
+
+    // The other end from the field at the top.
+    await tester.tap(find.text('Куда'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'miradouro luzia');
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(data.walk.stage, Stage.planned);
+
+    // The phone's back button leads to the empty map.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(data.walk.from, isNull);
+
+    await tester.tap(find.byTooltip('Избранное'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Изменить'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Удалить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Здесь пока пусто'), findsOneWidget);
+    await tester.tap(find.text('Вернуть'));
+    await tester.pumpAndSettle();
+    expect(data.favourites.all, hasLength(1));
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Настройки'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Offline map'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    data.walk.dispose();
+    engine.close();
+  });
+
+  testWidgets('import and export go through the file dialogs', (tester) async {
+    final engine = Engine(File(packFile).readAsBytesSync());
+    final files = _Files();
+    final data = testData(engine, files: files);
+    await tester.pumpWidget(ShadowMasterApp(data: data));
+    await tester.tap(find.byTooltip('Favourites'));
+    await tester.pumpAndSettle();
+
+    Future<void> import(String text) async {
+      files.next = Uint8List.fromList(utf8.encode(text));
+      await tester.tap(find.text('Import from a file'));
+      await tester.pumpAndSettle();
+    }
+
+    await import('no places here');
+    expect(find.textContaining('Could not read'), findsOneWidget);
+    await import(
+      '<gpx><wpt lat="38.7118" lon="-9.13"><name>Alfama</name></wpt>'
+      '<wpt lat="41.15" lon="-8.61"><name>Porto</name></wpt></gpx>',
+    );
+    expect(find.text('Places added: 2'), findsOneWidget);
+    expect(find.text('Outside the map'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Export as KMZ'));
+    await tester.pumpAndSettle();
+    expect(files.savedAs, 'ShadowMaster3000.kmz');
+    expect(
+      [for (final p in readPlaces(files.saved!)) p.name],
+      ['Alfama', 'Porto'],
+    );
+
+    await tester.pumpWidget(const SizedBox());
+    data.walk.dispose();
+    engine.close();
+  });
+
+  testWidgets('new pages fit a small phone with large text', (tester) async {
+    tester.view.physicalSize = const Size(640, 1136);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher
+      ..textScaleFactorTestValue = 2
+      ..localesTestValue = [const Locale('ru')];
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final engine = Engine(File(packFile).readAsBytesSync());
+    final data = testData(engine, welcomed: false);
+    await tester.pumpWidget(ShadowMasterApp(data: data));
+    await tester.tap(find.text('Не сейчас'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(tester.getCenter(find.byType(CityMap)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Сохранить'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Закрыть'));
+    await tester.pumpAndSettle();
+    // The message about the saved place covers the lower part of the screen.
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    for (final page in ['Избранное', 'Настройки']) {
+      await tester.tap(find.byTooltip(page));
+      await tester.pumpAndSettle();
+      if (page == 'Настройки') {
+        await tester.scrollUntilVisible(find.text('О приложении'), 100);
+        await tester.ensureVisible(find.text('О приложении'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('О приложении'));
+        await tester.pumpAndSettle();
+        expect(find.text('ShadowMaster3000'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+    await tester.pumpWidget(const SizedBox());
+    data.walk.dispose();
+    engine.close();
+  });
+}
+
+/// The phone's file windows, without the phone.
+class _Files implements FileDialogs {
+  Uint8List? next, saved;
+  String? savedAs;
+
+  @override
+  Future<Uint8List?> open() async => next;
+
+  @override
+  Future<bool> save(String name, Uint8List bytes, String mimeType) async {
+    savedAs = name;
+    saved = bytes;
+    return true;
+  }
 }

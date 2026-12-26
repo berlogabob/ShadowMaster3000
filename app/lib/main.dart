@@ -1,28 +1,39 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'src/engine.dart';
+import 'design/design.dart';
+import 'src/app_data.dart';
 import 'src/home.dart';
-import 'src/walk.dart';
+import 'src/saved.dart';
+import 'src/welcome_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final pack = await rootBundle.load('assets/lisbon.smpk');
-  final engine = Engine(Uint8List.sublistView(pack));
-  runApp(ShadowMasterApp(walk: Walk(engine)));
+  runApp(ShadowMasterApp(data: await AppData.load(PhoneShelf())));
 }
 
 class ShadowMasterApp extends StatelessWidget {
-  const ShadowMasterApp({super.key, required this.walk});
-  final Walk walk;
+  const ShadowMasterApp({super.key, required this.data});
+  final AppData data;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'ShadowMaster3000',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(colorSchemeSeed: const Color(0xFF3D5A80)),
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    supportedLocales: const [Locale('en'), Locale('ru')],
-    home: Home(walk: walk),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: data.settings,
+    builder: (context, _) => MaterialApp(
+      title: 'ShadowMaster3000',
+      debugShowCheckedModeBanner: false,
+      theme: shadowTheme(Brightness.light),
+      darkTheme: shadowTheme(Brightness.dark),
+      themeMode: data.settings.theme,
+      locale: switch (data.settings.language) {
+        Language.phone => null,
+        Language.russian => const Locale('ru'),
+        Language.english => const Locale('en'),
+      },
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('en'), Locale('ru')],
+      home: data.settings.welcomed
+          ? Home(data: data)
+          : WelcomePage(settings: data.settings),
+    ),
   );
 }

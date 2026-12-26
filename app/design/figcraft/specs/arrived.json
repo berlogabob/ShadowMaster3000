@@ -1,0 +1,39 @@
+{
+ "name": "Вы пришли",
+ "order": 15,
+ "c": [
+  {
+   "t": "walkbar",
+   "time": "16:16",
+   "note": "Пробная прогулка, время идёт в 20 раз быстрее"
+  },
+  {
+   "t": "map"
+  },
+  {
+   "t": "panel",
+   "c": [
+    {
+     "t": "text",
+     "v": "Вы пришли",
+     "style": "titleLarge",
+     "color": "onSurface"
+    },
+    {
+     "t": "buttons",
+     "c": [
+      {
+       "v": "Закончить",
+       "to": "planned"
+      }
+     ]
+    },
+    {
+     "t": "credits",
+     "v": "Тень рассчитана, на улице ещё не проверена. © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Canopy height: Meta and World Resources Institute (CC BY 4.0)."
+    }
+   ]
+  }
+ ],
+ "snackbar": "Вы пришли"
+}

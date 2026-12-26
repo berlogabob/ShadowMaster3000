@@ -24,8 +24,8 @@ void main() {
     notices = [];
     walk = Walk(engine, clock: () => afternoon)..onNotice = notices.add;
     walk
-      ..tapMap(rossio)
-      ..tapMap(alfama);
+      ..setStart(rossio)
+      ..setGoal(alfama);
   });
   tearDown(() => walk.dispose());
 
@@ -82,9 +82,7 @@ void main() {
 
   test('a place without streets is explained', () {
     walk.stop();
-    walk
-      ..chooseStart(false)
-      ..tapMap(const Offset(900, -900));
+    walk.setGoal(const Offset(900, -900));
     expect(notices, [Notice.tooFar]);
     expect(walk.stage, Stage.choosing);
   });

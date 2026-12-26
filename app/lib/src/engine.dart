@@ -125,6 +125,11 @@ class City {
     (latitude - _origin[0]) * _scale[0],
   );
 
+  ({double latitude, double longitude}) toGps(Offset place) => (
+    latitude: place.dy / _scale[0] + _origin[0],
+    longitude: place.dx / _scale[1] + _origin[1],
+  );
+
   late final Rect bounds = () {
     var box = Rect.fromLTWH(lines[0], lines[1], 0, 0);
     for (var i = 0; i + 1 < lines.length; i += 2) {
