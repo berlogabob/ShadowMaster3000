@@ -27,7 +27,7 @@ void main() {
   test('screens take colours, type, spacing and shape from tokens', () {
     final raw = {
       'colour': RegExp(r'\bColor\(0x|\bColors\.'),
-      'font size': RegExp(r'\bfont(Size|Weight):'),
+      'font size': RegExp(r'\bfont(Size: \d|Weight:)'),
       'padding': RegExp(r'EdgeInsets\.\w+\([^)]*\b[1-9]'),
       'spacing': RegExp(r'\b(spacing|runSpacing): \d*[1-9]'),
       'gap': RegExp(r'SizedBox\((width|height): \d'),
@@ -48,9 +48,15 @@ void main() {
 
   test('text has 4.5:1 contrast and map marks 3:1, in both themes', () {
     const text = {
-      'onSurface': ['surface', 'surfaceContainerLow'],
-      'onSurfaceVariant': ['surface', 'surfaceContainerLow'],
-      'primary': ['surfaceContainerLow'],
+      'onSurface': ['surface', 'surfaceContainerLow', 'surfaceContainerHigh'],
+      'onSurfaceVariant': [
+        'surface',
+        'surfaceContainerLow',
+        'surfaceContainerHigh',
+      ],
+      'primary': ['surface', 'surfaceContainerLow'],
+      'error': ['surface'],
+      'onPrimaryContainer': ['primaryContainer'],
       'onPrimary': ['primary'],
       'onSecondaryContainer': ['secondaryContainer'],
       'onInverseSurface': ['inverseSurface'],

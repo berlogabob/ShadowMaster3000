@@ -3,7 +3,8 @@
     python tools/fetch_city.py --name "Lisboa: Baixa e Alfama" \
         --bbox=-9.145,38.705,-9.122,38.719 --out data/lisbon
 
-Writes walkways.geojson, buildings.geojson, trees.geojson and city.json.
+Writes walkways.geojson, buildings.geojson, trees.geojson and city.json for the
+builder, and places.json with the names that the app can search for.
 The builder knows nothing about Overture: any source that can produce these
 files will do. Streets, buildings and single trees come from Overture Maps
 (OpenStreetMap data, ODbL), other tree cover from the Meta / WRI canopy height
@@ -307,6 +308,105 @@ def canopy_tile(key, bbox):
     return list(zip(lons, lats, heights))
 
 
+# Kinds of places the app has an icon for, by Overture class, then subtype.
+PLACES = {
+    "plaza": "square",
+    "park": "park",
+    "garden": "park",
+    "viewpoint": "viewpoint",
+    "fountain": "sight",
+    "defensive": "sight",
+    "monument": "sight",
+    "museum": "sight",
+    "castle": "sight",
+    "hotel": "hotel",
+    "hospital": "health",
+    "subway_station": "station",
+    "railway_station": "station",
+    "railway_halt": "station",
+    "train_station": "station",
+    "ferry_terminal": "station",
+    "religious": "church",
+    "entertainment": "sight",
+    "education": "school",
+    "medical": "health",
+}
+NAMED_POINTS = {"viewpoint", "fountain", "defensive", "subway_station", "railway_station", "railway_halt", "ferry_terminal", "toilets"}  # fmt: skip
+NOT_A_GOAL = {"construction", "military", "residential", "developed", "outbuilding"}
+STREET_POINT_M = 40
+
+
+def place_kind(row, theme):
+    """The kind of a named thing, or None if nobody would walk to it."""
+    kind, group = row["class"], row["subtype"]
+    if theme == "infrastructure" and kind not in NAMED_POINTS:
+        return None
+    if theme == "land_use" and group in NOT_A_GOAL:
+        return None
+    return PLACES.get(kind) or PLACES.get(group) or "place"
+
+
+def merge_places(found, streets):
+    """One entry for each name in a neighbourhood: `[kind, name, lat, lon, ...]`.
+
+    The first point is where the search leads to. A street has more of them, to
+    tell which street a spot on the map belongs to.
+    """
+    merged = []
+    for kind, name, lat, lon in sorted(found):
+        near = 150 / 111_195
+        same = (
+            m
+            for m in merged
+            if m[1] == name
+            and math.hypot(m[2] - lat, (m[3] - lon) * math.cos(math.radians(lat))) < near
+        )
+        old = next(same, None)
+        if old is None:
+            merged.append([kind, name, lat, lon])
+        elif old[0] == "place":
+            old[0] = kind
+    squares = {m[1] for m in merged}
+    for name, points in sorted(streets.items()):
+        if name in squares:
+            continue
+        middle = [sum(p[i] for p in points) / len(points) for i in (0, 1)]
+        points = sorted(set(points), key=lambda p: math.dist(p, middle))
+        merged.append(["street", name, *(v for p in points for v in p)])
+    return merged
+
+
+def places(bbox, ways):
+    from shapely import wkb
+    from shapely.geometry import box, shape
+
+    area = box(*bbox)
+    found = []
+    for theme, kind in (
+        ("buildings", "building"),
+        ("base", "land_use"),
+        ("base", "infrastructure"),
+    ):
+        for row in overture(theme, kind, bbox, ["names", "subtype", "class"]):
+            name = (row["names"] or {}).get("primary")
+            sort = place_kind(row, kind) if name else None
+            if not sort:
+                continue
+            point = wkb.loads(row["geometry"]).representative_point()
+            if area.contains(point):
+                found.append((sort, name, round(point.y, 5), round(point.x, 5)))
+    streets = {}
+    for way in ways:
+        if name := way["properties"].get("name"):
+            line = shape(way["geometry"])
+            count = max(1, round(line.length * 100_000 / STREET_POINT_M))
+            for i in range(count):
+                p = line.interpolate((i + 0.5) / count, normalized=True)
+                if area.contains(p):
+                    streets.setdefault(name, []).append((round(p.y, 5), round(p.x, 5)))
+    return merge_places(found, streets)
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     args.add_argument("--name", required=True)
@@ -330,9 +430,13 @@ def main():
         houses = pool.submit(lambda: list(buildings(wide)))
         cells = pool.submit(canopy, wide)
         found = pool.submit(lambda: list(trees(wide, houses.result(), cells.result())))
+        names = pool.submit(lambda: places(bbox, streets.result()))
         save("walkways", streets.result())
         save("buildings", houses.result())
         save("trees", found.result())
+        rows = ",\n".join(json.dumps(p, ensure_ascii=False) for p in names.result())
+        (args.out / "places.json").write_text(f"[\n{rows}\n]\n")
+        print(f"places.json: {len(names.result())}")
     city = {"name": args.name, "bbox": bbox, "attribution": ATTRIBUTION}
     (args.out / "city.json").write_text(json.dumps(city, ensure_ascii=False, indent=2))
 

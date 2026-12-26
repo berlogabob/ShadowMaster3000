@@ -26,10 +26,12 @@ const kElevation5 = 12.0;
 
 const kIconSmall = 18.0;
 const kIconBase = 24.0;
+const kIconLarge = 40.0;
 
 const kSizeMinTapTarget = 48.0;
 const kSizeButton = 40.0;
 const kSizeChip = 32.0;
+const kSizeSearchBar = 56.0;
 const kSizeRouteBar = 4.0;
 const kSizeRouteBarStrong = 8.0;
 const kSizePin = 26.0;

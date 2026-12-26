@@ -82,6 +82,12 @@ Map<String, Object?> mapPaths(
     'from': walk.here == null ? at(walk.from) : null,
     'to': at(walk.to),
     'here': at(walk.here),
+    'saved': [for (final p in map.widget.saved) at(p)],
+    'picked': at(map.widget.picked),
+    'button': switch (walk.stage) {
+      Stage.walking || Stage.arrived => null,
+      _ => 'my_location',
+    },
   };
 }
 

@@ -1,0 +1,55 @@
+{
+ "name": "Поиск · Откуда",
+ "order": 6,
+ "c": [
+  {
+   "t": "appbar",
+   "field": true,
+   "hint": "Откуда",
+   "backTo": "choose_start"
+  },
+  {
+   "t": "item",
+   "icon": "my_location",
+   "v": "Моё место",
+   "to": "planned"
+  },
+  {
+   "t": "item",
+   "icon": "bookmark",
+   "v": "Miradouro de Santa Luzia",
+   "second": "После шести вечера тут уже тень"
+  },
+  {
+   "t": "item",
+   "icon": "bookmark",
+   "v": "Кофе у театра",
+   "second": "Столики под деревьями"
+  },
+  {
+   "t": "item",
+   "icon": "bookmark",
+   "v": "Praça da Figueira",
+   "second": "Избранное",
+   "to": "planned"
+  },
+  {
+   "t": "col",
+   "name": "Hint",
+   "pad": [
+    "s16",
+    "s16",
+    "s16",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "text",
+     "v": "Ищет улицы, площади, музеи, станции и координаты. Номеров домов и большинства кафе здесь пока нет.",
+     "style": "bodyMedium",
+     "color": "onSurfaceVariant"
+    }
+   ]
+  }
+ ]
+}

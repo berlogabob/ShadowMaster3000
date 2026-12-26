@@ -1,41 +1,34 @@
 {
  "name": "Выбор · Откуда",
- "order": 1,
+ "order": 5,
  "c": [
   {
-   "t": "planbar",
-   "day": "15.07.2027",
-   "time": "16:00"
+   "t": "ends",
+   "goal": "Miradouro de Santa Luzia",
+   "fromTo": "search_start",
+   "closeTo": "home"
   },
   {
    "t": "map",
-   "to": "choose_goal"
+   "to": "planned"
   },
   {
    "t": "panel",
    "c": [
     {
-     "t": "places",
-     "from": "A · Откуда",
-     "to_": "B · Куда",
-     "on": "from"
-    },
-    {
      "t": "text",
-     "v": "Нажмите на карту: откуда идём",
+     "v": "Осталось выбрать, откуда идём: на карте или в поле вверху",
      "style": "bodyLarge",
      "color": "onSurface"
     },
     {
-     "t": "slider",
-     "value": 0.5,
-     "min": "Короче",
-     "max": "Максимум тени"
+     "t": "gap",
+     "h": "s8"
     },
     {
-     "t": "live",
-     "v": "Тень в реальном времени",
-     "hint": "Путь меняется вслед за солнцем, даже если вы остановились"
+     "t": "when",
+     "day": "15.07.2027",
+     "time": "16:00"
     },
     {
      "t": "credits",

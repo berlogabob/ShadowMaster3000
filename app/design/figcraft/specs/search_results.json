@@ -1,0 +1,41 @@
+{
+ "name": "Поиск · Нашлось",
+ "order": 7,
+ "c": [
+  {
+   "t": "appbar",
+   "field": true,
+   "v": "rossio",
+   "end": "close",
+   "backTo": "home"
+  },
+  {
+   "t": "item",
+   "icon": "directions_transit",
+   "v": "Rossio",
+   "second": "Станция",
+   "to": "place_card"
+  },
+  {
+   "t": "item",
+   "icon": "directions_transit",
+   "v": "Lisboa - Rossio",
+   "second": "Станция",
+   "to": "place_card"
+  },
+  {
+   "t": "item",
+   "icon": "place",
+   "v": "Station8 - Rossio Food Court",
+   "second": "Место",
+   "to": "place_card"
+  },
+  {
+   "t": "item",
+   "icon": "directions_transit",
+   "v": "Estação Ferroviária de Lisboa - Rossio",
+   "second": "Станция",
+   "to": "place_card"
+  }
+ ]
+}

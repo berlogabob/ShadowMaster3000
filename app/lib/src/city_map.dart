@@ -87,8 +87,23 @@ class _Backdrop {
 
 /// The map: drag, pinch, tap to pick a place. Works without a network.
 class CityMap extends StatefulWidget {
-  const CityMap({super.key, required this.walk});
+  const CityMap({
+    super.key,
+    required this.walk,
+    this.saved = const [],
+    this.picked,
+    this.onTap,
+    this.onLocate,
+  });
   final Walk walk;
+
+  /// Favourites, and the place whose card is open.
+  final List<Offset> saved;
+  final Offset? picked;
+
+  /// Gets the place and how many metres a finger covers there.
+  final void Function(Offset place, double reach)? onTap;
+  final VoidCallback? onLocate;
 
   @override
   State<CityMap> createState() => CityMapState();
@@ -104,6 +119,14 @@ class CityMapState extends State<CityMap> {
   double _scale = 0;
   double _scaleBefore = 0;
   bool _follow = true;
+  Rect? _wanted;
+
+  /// Moves the map so that all these places can be seen.
+  void show(List<Offset> places) => setState(
+    () => _wanted = places
+        .map((p) => Rect.fromPoints(p, p))
+        .reduce((a, b) => a.expandToInclude(b)),
+  );
 
   /// What part of the city is shown, for drawing the same map in the design.
   @visibleForTesting
@@ -160,6 +183,12 @@ class CityMapState extends State<CityMap> {
         _scale = math.max(_scale, 1.6);
       }
       _stageBefore = walk.stage;
+      if (_wanted case final box?) {
+        _wanted = null;
+        final room = size.shortestSide - 2 * kSpace48;
+        _scale = math.min(1.6, room / math.max(box.longestSide, 1));
+        _centre = box.center;
+      }
       if (_follow && walk.stage == Stage.walking) _centre = walk.here!;
 
       return Listener(
@@ -175,7 +204,10 @@ class CityMapState extends State<CityMap> {
           }
         },
         child: GestureDetector(
-          onTapUp: (d) => walk.tapMap(_toPlace(d.localPosition, size)),
+          onTapUp: (d) => widget.onTap?.call(
+            _toPlace(d.localPosition, size),
+            kSizeMinTapTarget / 2 / _scale,
+          ),
           onScaleStart: (_) => _scaleBefore = _scale,
           onScaleUpdate: (d) => setState(() {
             _pan(d.focalPointDelta);
@@ -190,6 +222,8 @@ class CityMapState extends State<CityMap> {
                 child: CustomPaint(
                   painter: _MapPainter(
                     walk,
+                    widget.saved,
+                    widget.picked,
                     _backdrop!,
                     Theme.of(context).textTheme.titleSmall!,
                     _centre,
@@ -198,14 +232,13 @@ class CityMapState extends State<CityMap> {
                 ),
               ),
               if (walk.stage == Stage.walking && !_follow)
-                Positioned(
-                  right: kSpace16,
-                  bottom: kSpace16,
-                  child: FloatingActionButton.small(
-                    onPressed: () => setState(() => _follow = true),
-                    child: const Icon(Icons.navigation),
-                  ),
-                ),
+                _button(
+                  const Icon(Icons.navigation),
+                  () => setState(() => _follow = true),
+                )
+              else if (widget.onLocate case final locate?
+                  when walk.here == null)
+                _button(const Icon(Icons.my_location), locate),
             ],
           ),
         ),
@@ -214,9 +247,22 @@ class CityMapState extends State<CityMap> {
   );
 }
 
+Widget _button(Icon icon, VoidCallback onPressed) => Positioned(
+  right: kSpace16,
+  bottom: kSpace16,
+  child: FloatingActionButton.small(onPressed: onPressed, child: icon),
+);
+
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.walk, this.backdrop, this.letters, this.centre, this.scale)
-    : light = walk.light,
+  _MapPainter(
+    this.walk,
+    this.saved,
+    this.picked,
+    this.backdrop,
+    this.letters,
+    this.centre,
+    this.scale,
+  ) : light = walk.light,
       short = walk.stage == Stage.planned ? walk.short : null,
       shady = walk.shady,
       from = walk.from,
@@ -224,6 +270,8 @@ class _MapPainter extends CustomPainter {
       here = walk.here;
 
   final Walk walk;
+  final List<Offset> saved;
+  final Offset? picked;
   final _Backdrop backdrop;
   final TextStyle letters;
   final Offset centre;
@@ -267,8 +315,22 @@ class _MapPainter extends CustomPainter {
       return size.center(Offset(d.dx, -d.dy));
     }
 
+    for (final p in saved) {
+      if (p == picked) continue;
+      canvas.drawCircle(
+        screen(p),
+        kSizePin / 2,
+        Paint()..color = colours.routeHalo,
+      );
+      _icon(canvas, screen(p), Icons.bookmark, kIconSmall);
+    }
     if (from case final p? when here == null) _pin(canvas, screen(p), 'A');
     if (to case final p?) _pin(canvas, screen(p), 'B');
+    if (picked case final p?) {
+      // The tip of the marker is at the place.
+      final at = screen(p) - const Offset(0, kIconLarge * 0.42);
+      _icon(canvas, at, Icons.place, kIconLarge);
+    }
     if (here case final p?) {
       canvas
         ..drawCircle(
@@ -311,11 +373,19 @@ class _MapPainter extends CustomPainter {
         Paint()..color = colours.routeHalo,
       )
       ..drawCircle(at, kSizePin / 2, Paint()..color = colours.pin);
+    _centred(canvas, at, letter, letters.copyWith(color: colours.onPin));
+  }
+
+  void _icon(Canvas canvas, Offset at, IconData icon, double size) => _centred(
+    canvas,
+    at,
+    String.fromCharCode(icon.codePoint),
+    TextStyle(fontFamily: icon.fontFamily, fontSize: size, color: colours.pin),
+  );
+
+  void _centred(Canvas canvas, Offset at, String words, TextStyle style) {
     final text = TextPainter(
-      text: TextSpan(
-        text: letter,
-        style: letters.copyWith(color: colours.onPin),
-      ),
+      text: TextSpan(text: words, style: style),
       textDirection: TextDirection.ltr,
     )..layout();
     text.paint(canvas, at - text.size.center(Offset.zero));
@@ -331,6 +401,8 @@ class _MapPainter extends CustomPainter {
       old.light != light ||
       old.short != short ||
       old.shady != shady ||
+      !listEquals(old.saved, saved) ||
+      old.picked != picked ||
       old.from != from ||
       old.to != to ||
       old.here != here;

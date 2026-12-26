@@ -1,0 +1,41 @@
+{
+ "name": "Карта",
+ "order": 2,
+ "c": [
+  {
+   "t": "searchbar",
+   "v": "Найти место или улицу",
+   "to": "search_results",
+   "favouritesTo": "favourites",
+   "settingsTo": "settings"
+  },
+  {
+   "t": "map",
+   "to": "place_card"
+  },
+  {
+   "t": "panel",
+   "c": [
+    {
+     "t": "text",
+     "v": "Нажмите на карту или найдите место, куда хотите дойти в тени",
+     "style": "bodyLarge",
+     "color": "onSurface"
+    },
+    {
+     "t": "gap",
+     "h": "s8"
+    },
+    {
+     "t": "when",
+     "day": "15.07.2027",
+     "time": "16:00"
+    },
+    {
+     "t": "credits",
+     "v": "Тень рассчитана, на улице ещё не проверена. © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Canopy height: Meta and World Resources Institute (CC BY 4.0)."
+    }
+   ]
+  }
+ ]
+}

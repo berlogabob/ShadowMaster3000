@@ -228,6 +228,16 @@ def map_(e, n, parent, direction):
             draw(f"{name}/halo", "".join(m[name].values()), stroke=colour("routeHalo"),
                  strokeWeight=width + 2 * SIZE["lineHalo"], strokeCap="round")
             lines(name, m[name], width)
+    def glyph(name, at, size, ink="pin"):
+        e.create("text", ref, f"icon/{name}", {
+            "fontFamily": "Material Icons", "fontStyle": "Regular", "fontSize": size, "lineHeight": size,
+            "fill": colour(ink), "textAutoResize": "widthAndHeight"}, text=chr(pick(ICONS, name, "icon")),
+            x=at[0] + w / 2 - size / 2, y=at[1] + h / 2 - size / 2)
+
+    for at in m["saved"]:
+        if at != m["picked"]:
+            disc("Saved", at, SIZE["pin"], "routeHalo")
+            glyph("bookmark", at, ICON["small"])
     for letter, at in (("A", m["from"]), ("B", m["to"])):
         if at:
             disc(f"Pin {letter}/halo", at, SIZE["pin"] + 2 * SIZE["mapHalo"], "routeHalo")
@@ -236,6 +246,13 @@ def map_(e, n, parent, direction):
                 "textStyle": "Type/titleSmall", "fill": colour("onPin"), "textAlign": "center",
                 "textAutoResize": "none"}, text=letter,
                 x=at[0] + w / 2 - SIZE["pin"] / 2, y=at[1] + h / 2 - 10, width=SIZE["pin"], height=20)
+    if m["picked"]:
+        glyph("place", [m["picked"][0], m["picked"][1] - ICON["large"] * 0.42], ICON["large"])
+    if m["button"]:
+        size, edge = SIZE["button"], SPACING["s16"] + 4  # 48 to touch, 40 to see
+        e.create("rectangle", ref, "Button", {"fill": colour("primaryContainer"), "cornerRadius": RADII["medium"]},
+                 x=w - edge - size, y=h - edge - size, width=size, height=size)
+        glyph(m["button"], [w / 2 - edge - size / 2, h / 2 - edge - size / 2], ICON["base"], "onPrimaryContainer")
     if m["here"]:
         disc("Here/halo", m["here"], SIZE["here"] + 2 * SIZE["mapHalo"], "routeHalo")
         disc("Here", m["here"], SIZE["here"], "here")
@@ -262,11 +279,112 @@ def chip(label, icon_=None, **more):
             "c": [icon_ and I(icon_, "primary", "small"), T(label, "labelLarge", "onSurface")], **more}
 
 
-def planbar(n):
+def when(n):
     """The day and time of the walk. `now`: a time was chosen, so there is a way back to the present."""
-    return {"t": "row", "name": "PlanBar", "h": 56, "w": "fill", "gap": "s8", "pad": [0, "s16", 0, "s16"],
-            "cross": "center", "c": [chip(n["day"], "calendar_today"), chip(n["time"], "schedule", **link(n, "timeTo")),
-                                     chip(n["now"], **link(n, "nowTo")) if "now" in n else None]}
+    return {"t": "row", "name": "When", "h": SIZE["minTapTarget"], "w": "fill", "gap": "s8", "cross": "center", "c": [
+        chip(n["day"], "calendar_today"), chip(n["time"], "schedule", **link(n, "timeTo")),
+        chip(n["now"], **link(n, "nowTo")) if "now" in n else None]}
+
+
+def iconbutton(v, color="onSurfaceVariant", **more):
+    return {"t": "row", "name": f"IconButton/{v}", "w": SIZE["minTapTarget"], "h": SIZE["minTapTarget"],
+            "main": "center", "cross": "center", "c": [I(v, color)], **more}
+
+
+def bar(name, c):
+    return {"t": "col", "name": f"{name}Place", "pad": ["s8", "s16", "s8", "s16"], "c": [
+        {"t": "row", "name": name, "w": "fill", "bg": "surfaceContainerHigh", "radius": "extraLarge", "cross": "center",
+         "pad": [0, "s4", 0, "s16"], "c": c}]}
+
+
+def searchbar(n):
+    return bar("SearchBar", [
+        {"t": "row", "name": "Field", "w": "fill", "h": SIZE["searchBar"], "gap": "s12", "cross": "center", **link(n),
+         "c": [I("search", "onSurface"), T(n["v"], "bodyLarge", "onSurfaceVariant", w="fill")]},
+        iconbutton("bookmarks", **link(n, "favouritesTo")), iconbutton("settings", **link(n, "settingsTo"))])
+
+
+def ends(n):
+    """A and B of the route. An end without a name shows its hint."""
+    def end(letter, name, hint, **more):
+        return {"t": "row", "name": f"End/{letter}", "w": "fill", "h": SIZE["minTapTarget"], "gap": "s12",
+                "cross": "center", **more, "c": [
+                    {"t": "row", "name": "Letter", "w": SIZE["pin"], "h": SIZE["pin"], "radius": "full", "bg": "pin",
+                     "main": "center", "cross": "center", "c": [T(letter, "titleSmall", "onPin")]},
+                    T(name or hint, "bodyLarge", "onSurface" if name else "onSurfaceVariant", w="fill")]}
+    return bar("Ends", [{"t": "col", "name": "Fields", "w": "fill", "c": [
+        end("A", n.get("from"), "Откуда", **link(n, "fromTo")), end("B", n.get("goal"), "Куда")]},
+        iconbutton("close", **link(n, "closeTo"))])
+
+
+def card(n):
+    return {"t": "row", "name": "Place", "w": "fill", "pad": [0, 0, "s8", 0], "c": [
+        {"t": "col", "name": "Words", "w": "fill", "c": [T(n["v"], "titleLarge", "onSurface"),
+                                                         T(n["second"], "bodyMedium", "onSurfaceVariant")]},
+        iconbutton("bookmark" if n.get("saved") else "bookmark_border", **link(n, "saveTo")),
+        iconbutton("close", **link(n, "closeTo"))]}
+
+
+def appbar(n):
+    """`field`: a text field instead of a title, with `v` typed in or `hint` shown."""
+    field = "field" in n
+    title = T(n["v"], "bodyLarge" if field else "titleLarge", "onSurface", w="fill") if "v" in n else T(
+        n["hint"], "bodyLarge", "onSurfaceVariant", w="fill")
+    end = {"t": "row", "name": f"Button/{n['action']}", "h": SIZE["minTapTarget"], "cross": "center",
+           "pad": [0, "s8", 0, 0], "c": [T(n["action"], "labelLarge", "primary")],
+           **link(n, "actionTo")} if "action" in n else iconbutton(n["end"], **link(n, "endTo")) if "end" in n else None
+    return {"t": "col", "name": "AppBar", "c": [
+        {"t": "row", "name": "Bar", "w": "fill", "h": SIZE["searchBar"], "cross": "center", "gap": 0 if field else "s16",
+         "pad": [0, "s8", 0, "s4"], "c": [iconbutton(n.get("start", "arrow_back"), "onSurface", **link(n, "backTo")),
+                                         title, end]},
+        divider(n) if field else None]}
+
+
+def divider(n):
+    return {"t": "box", "name": "Divider", "bg": "outlineVariant", "h": 1}
+
+
+def item(n):
+    return {"t": "row", "name": f"Item/{n['v']}", "w": "fill", "cross": "center", "gap": "s16", **link(n),
+            "pad": ["s8", "s24" if "end" in n else "s16", "s8", "s16"], "h": n.get("h", 72 if "second" in n else 56), "c": [
+                I(n["icon"], "onSurfaceVariant") if "icon" in n else None,
+                {"t": "col", "name": "Words", "w": "fill", "c": [
+                    T(n["v"], "bodyLarge", "onSurface"),
+                    T(n["second"], "bodyMedium", "onSurfaceVariant") if "second" in n else None]},
+                iconbutton(n["end"], **link(n, "endTo")) if "end" in n else None]}
+
+
+def heading(n):
+    return {"t": "col", "name": "Heading", "pad": ["s16", "s16", "s8", "s16"], "c": [T(n["v"], "titleSmall", "primary")]}
+
+
+def segmented(n):
+    return {"t": "col", "name": "SegmentedPlace", "pad": [0, "s16", 0, "s16"], "c": [
+        {"t": "row", "name": "Segmented", "w": "fill", "radius": "full", "border": "outline", "clip": True, "c": [
+            {"t": "row", "name": f"Segment/{label}", "w": "fill", "h": SIZE["button"], "main": "center",
+             "cross": "center", "bg": "secondaryContainer" if i == n["on"] else "none", "border": "outline",
+             "c": [T(label, "labelLarge", "onSecondaryContainer" if i == n["on"] else "onSurface")]}
+            for i, label in enumerate(n["options"])]}]}
+
+
+def field(n):
+    return {"t": "col", "name": f"Field/{n['label']}", "pad": ["s8", 0, "s8", 0], "c": [
+        T(n["label"], "bodySmall", "onSurfaceVariant"),
+        {"t": "col", "name": "Box", "border": "outline", "radius": "extraSmall", "h": n["h"], "pad": ["s16"] * 4,
+         "c": [T(n["v"], "bodyLarge", "onSurface")]}]}
+
+
+def textbutton(n):
+    return {"t": "row", "name": f"Button/{n['v']}", "w": n.get("w", "hug"), "h": SIZE["minTapTarget"], "main": "center",
+            "cross": "center", "pad": [0, "s12", 0, "s12"], **link(n),
+            "c": [T(n["v"], "labelLarge", n.get("color", "primary"))]}
+
+
+def menu(n):
+    return {"t": "col", "name": "Menu", "bg": "surfaceContainer", "radius": "extraSmall", "w": "hug",
+            "pad": ["s8", 0, "s8", 0], "c": [
+                {"t": "row", "name": f"MenuItem/{v}", "w": "hug", "h": SIZE["minTapTarget"], "cross": "center",
+                 "pad": [0, "s24", 0, "s12"], "c": [T(v, "labelLarge", "onSurface")]} for v in n["c"]]}
 
 
 def walkbar(n):
@@ -279,19 +397,6 @@ def panel(n):
     return {"t": "row", "name": "PanelBack", "bg": "mapGround", "w": "fill", "h": "fill", "c": [
         {"t": "col", "name": "Panel", "bg": "surfaceContainerLow", "radius": ["extraLarge", "extraLarge", 0, 0],
          "w": "fill", "h": "fill", "pad": ["s16", "s16", "s12", "s16"], "c": n["c"]}]}
-
-
-def places(n):
-    def side(label, on):
-        return {"t": "row", "name": f"Segment/{label}", "w": "fill", "h": SIZE["button"], "main": "center",
-                "cross": "center", "bg": "secondaryContainer" if on else "none",
-                "c": [T(label, "labelLarge", "onSecondaryContainer" if on else "onSurface")]}
-    return {"t": "col", "name": "Places", "pad": [0, 0, "s8", 0], "c": [
-        {"t": "row", "name": "PlacesRow", "w": "fill", "gap": "s8", "cross": "center", "c": [
-            {"t": "row", "name": "Segmented", "w": "fill", "radius": "full", "border": "outline", "clip": True, "c": [
-                side(n["from"], n["on"] == "from"), side(n["to_"], n["on"] == "to")]},
-            {"t": "row", "name": "IconButton", "w": SIZE["minTapTarget"], "h": SIZE["minTapTarget"], "main": "center",
-             "cross": "center", "c": [I("my_location", "onSurfaceVariant")], **link(n, "placeTo")}]}]}
 
 
 def route(n):
@@ -367,7 +472,8 @@ def snackbar(n):
             "c": [T(n["v"], "bodyMedium", "onInverseSurface", w="fill")]}
 
 
-PARTS = {f.__name__: f for f in (planbar, walkbar, panel, places, route, slider, live, button, buttons, credits, gap,
+PARTS = {f.__name__: f for f in (when, searchbar, ends, card, appbar, divider, item, heading, segmented, field,
+                                 textbutton, menu, walkbar, panel, route, slider, live, button, buttons, credits, gap,
                                  snackbar)}
 BASE = {"text": text, "icon": icon, "box": rect, "absolute": absolute, "map": map_,
         "col": lambda e, n, p, d: box(e, n, p, d, "v"), "row": lambda e, n, p, d: box(e, n, p, d, "h")}
@@ -401,6 +507,13 @@ def screen(key, spec, mode, x, y):
             "sizingH": "fixed", "sizingV": "fixed", "mainAlign": "max",
             "padding": [0, SPACING["s16"], SPACING["s12"], SPACING["s16"]]})
         emit(e, {"t": "snackbar", "v": spec["snackbar"]}, holder, "v")
+    if "menu" in spec:
+        holder = e.create("frame", root, "MenuPlace", {
+            "fill": "none", "layout": "vertical", "absolute": True, "x": 0, "y": 0, "width": WIDTH, "height": HEIGHT,
+            "sizingH": "fixed", "sizingV": "fixed", "crossAlign": "max",
+            "padding": [SPACING["s4"], SPACING["s4"], 0, 0]})
+        e.links += [(holder, spec["menuTo"])]
+        emit(e, {"t": "menu", "c": spec["menu"]}, holder, "v")
     return e
 
 

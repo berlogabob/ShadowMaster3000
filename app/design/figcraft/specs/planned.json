@@ -1,12 +1,12 @@
 {
  "name": "План · Два пути",
- "order": 3,
+ "order": 8,
  "c": [
   {
-   "t": "planbar",
-   "day": "15.07.2027",
-   "time": "16:00",
-   "timeTo": "planned_night"
+   "t": "ends",
+   "from": "Dom Pedro IV",
+   "goal": "Miradouro de Santa Luzia",
+   "closeTo": "home"
   },
   {
    "t": "map"
@@ -15,11 +15,10 @@
    "t": "panel",
    "c": [
     {
-     "t": "places",
-     "from": "A · Откуда",
-     "to_": "B · Куда",
-     "on": "to",
-     "placeTo": "planned_no_gps"
+     "t": "when",
+     "day": "15.07.2027",
+     "time": "16:00",
+     "timeTo": "planned_night"
     },
     {
      "t": "route",

@@ -10,6 +10,7 @@ import 'package:shadowmaster/src/city_map.dart';
 import 'package:shadowmaster/src/engine.dart';
 import 'package:shadowmaster/src/walk.dart';
 
+import '../support/data.dart';
 import 'support/frame.dart';
 import 'support/map_paths.dart';
 import 'support/states.dart';
@@ -42,7 +43,11 @@ void main() {
         f.uri.pathSegments.last.replaceAll('.json', ''),
     };
     expect(frameStates.keys.toSet(), frames);
-    expect(saved.keys.toSet(), frames, reason: 'run with DESIGN_MAPS=1');
+    final mapped = {
+      for (final f in frames)
+        if (_hasMap(readJson('design/figcraft/specs/$f.json'))) f,
+    };
+    expect(saved.keys.toSet(), mapped, reason: 'run with DESIGN_MAPS=1');
   });
 
   for (final MapEntry(key: frame, value: bring) in frameStates.entries) {
@@ -56,13 +61,15 @@ void main() {
         addTearDown(tester.view.reset);
         addTearDown(tester.platformDispatcher.clearAllTestValues);
 
-        final walk = Walk(engine, clock: () => DateTime(2027, 7, 15, 16));
-        await tester.pumpWidget(ShadowMasterApp(walk: walk));
-        await bring(walk, tester);
+        final data = testData(engine, welcomed: frame != 'welcome');
+        final walk = data.walk;
+        await tester.pumpWidget(ShadowMasterApp(data: data));
+        await bring(data, tester);
         await tester.pump();
         final map = find.byType(CityMap);
-        final size = tester.getSize(map);
-        if (writeMaps) {
+        // A page on top hides the map.
+        final size = map.evaluate().isEmpty ? null : tester.getSize(map);
+        if (writeMaps && size != null) {
           maps[frame] ??= mapPaths(tester.state(map), size, layers);
         }
         // The message slides in. A trial walk would move on meanwhile.
@@ -76,10 +83,13 @@ void main() {
         expect(
           screenTexts(brightness),
           unorderedEquals(
-            frameTexts(readJson('design/figcraft/specs/$frame.json')),
+            frameTexts(
+              readJson('design/figcraft/specs/$frame.json'),
+              brightness,
+            ),
           ),
         );
-        if (!writeMaps) {
+        if (!writeMaps && size != null) {
           expect(saved[frame]!['size'], [
             size.width,
             size.height,
@@ -94,6 +104,9 @@ void main() {
     }
   }
 }
+
+bool _hasMap(Map<String, Object?> spec) =>
+    (spec['c']! as List).any((part) => (part as Map)['t'] == 'map');
 
 Future<void> _save(WidgetTester tester, String name) async {
   final view = tester.binding.renderViews.first;

@@ -1,13 +1,12 @@
 {
  "name": "План · Ночь",
- "order": 5,
+ "order": 10,
  "c": [
   {
-   "t": "planbar",
-   "day": "15.07.2027",
-   "time": "22:30",
-   "now": "Сейчас",
-   "nowTo": "planned"
+   "t": "ends",
+   "from": "Dom Pedro IV",
+   "goal": "Miradouro de Santa Luzia",
+   "closeTo": "home"
   },
   {
    "t": "map"
@@ -16,10 +15,11 @@
    "t": "panel",
    "c": [
     {
-     "t": "places",
-     "from": "A · Откуда",
-     "to_": "B · Куда",
-     "on": "to"
+     "t": "when",
+     "day": "15.07.2027",
+     "time": "22:30",
+     "now": "Сейчас",
+     "nowTo": "planned"
     },
     {
      "t": "text",
